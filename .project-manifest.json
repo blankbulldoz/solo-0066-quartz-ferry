@@ -1,0 +1,361 @@
+{
+  "name": "晶渡 Quartz Ferry",
+  "project_shape": "fullstack",
+  "modules": [
+    {
+      "id": "transport",
+      "name": "同源协议",
+      "responsibility": "JSON 边界、路由和本地监听",
+      "paths": [
+        "quartzferry/__main__.py",
+        "quartzferry/web/http.py",
+        "quartzferry/web/routes.py",
+        "quartzferry/values.py"
+      ]
+    },
+    {
+      "id": "orchestration",
+      "name": "血缘编排",
+      "responsibility": "从固定内容身份解引用消费依赖",
+      "paths": [
+        "quartzferry/web/service.py"
+      ]
+    },
+    {
+      "id": "graph",
+      "name": "浮点图",
+      "responsibility": "有序节点、形状、输出契约及浮点基准",
+      "paths": [
+        "quartzferry/graph/model.py",
+        "quartzferry/graph/shapes.py",
+        "quartzferry/graph/floating.py"
+      ]
+    },
+    {
+      "id": "corpus",
+      "name": "语料",
+      "responsibility": "样本行、群体、角色及留出隔离",
+      "paths": [
+        "quartzferry/corpus/catalog.py",
+        "quartzferry/corpus/isolation.py"
+      ]
+    },
+    {
+      "id": "precision",
+      "name": "量化编译",
+      "responsibility": "分位尺度、INT32 上界、跨尺度和运行跟踪",
+      "paths": [
+        "quartzferry/precision/fit.py",
+        "quartzferry/precision/units.py",
+        "quartzferry/precision/weights.py",
+        "quartzferry/precision/plan.py",
+        "quartzferry/precision/kernel.py",
+        "quartzferry/precision/execute.py"
+      ]
+    },
+    {
+      "id": "study",
+      "name": "配对评估",
+      "responsibility": "配对误差、逐张量探针、分群分母和门槛",
+      "paths": [
+        "quartzferry/study/paired.py",
+        "quartzferry/study/rollup.py",
+        "quartzferry/study/report.py",
+        "quartzferry/study/probe.py",
+        "quartzferry/study/policy.py"
+      ]
+    },
+    {
+      "id": "release",
+      "name": "发布通道",
+      "responsibility": "版本、兼容签名、恢复和定版推理",
+      "paths": [
+        "quartzferry/berth/revisions.py",
+        "quartzferry/berth/release.py",
+        "quartzferry/berth/serve.py"
+      ]
+    },
+    {
+      "id": "store",
+      "name": "状态库",
+      "responsibility": "规范化寻址和事务读写",
+      "paths": [
+        "quartzferry/storage/database.py",
+        "quartzferry/storage/encoding.py",
+        "quartzferry/storage/objects.py",
+        "quartzferry/storage/schema.py"
+      ]
+    },
+    {
+      "id": "desk",
+      "name": "验收台",
+      "responsibility": "可操作浏览器界面、样例和逐样本证据",
+      "paths": [
+        "quartzferry/web/index.html",
+        "quartzferry/web/quartz.css",
+        "quartzferry/web/quartz.js",
+        "quartzferry/web/tables.js",
+        "examples/payloads.py"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "orient",
+      "name": "演练入场",
+      "entry": "GET / 与 GET /qf/v1/demo，POST /qf/v1/graph",
+      "success": "演示图可见且能登记重读",
+      "failure": "未知路由 404",
+      "module_ids": [
+        "transport",
+        "orchestration",
+        "desk",
+        "graph",
+        "store"
+      ],
+      "verification": "python3 -m examples.walk orient",
+      "steps": [
+        "GET / 与 GET /qf/v1/demo，POST /qf/v1/graph",
+        "浏览器预览取合成输入，登记使用同一图校验及目录",
+        "演示图可见且能登记重读"
+      ]
+    },
+    {
+      "id": "graph",
+      "name": "登记计算图",
+      "entry": "POST /qf/v1/graph",
+      "success": "计算有序拓扑及拼接宽度",
+      "failure": "拒绝前向引用",
+      "module_ids": [
+        "transport",
+        "orchestration",
+        "graph",
+        "store"
+      ],
+      "verification": "python3 -m examples.walk graph",
+      "steps": [
+        "POST /qf/v1/graph",
+        "已验证拓扑作为后续计算契约",
+        "计算有序拓扑及拼接宽度"
+      ]
+    },
+    {
+      "id": "corpus",
+      "name": "登记语料",
+      "entry": "POST /qf/v1/corpus",
+      "success": "12 行保留 fit 角色",
+      "failure": "拒绝重复行",
+      "module_ids": [
+        "transport",
+        "orchestration",
+        "corpus",
+        "store"
+      ],
+      "verification": "python3 -m examples.walk corpus",
+      "steps": [
+        "POST /qf/v1/corpus",
+        "同一行 ID 只指一个输入",
+        "12 行保留 fit 角色"
+      ]
+    },
+    {
+      "id": "fit",
+      "name": "拟合尺度",
+      "entry": "POST /qf/v1/fit",
+      "success": "P85 和 P100 给出不同输入范围",
+      "failure": "拒绝 holdout 标定",
+      "module_ids": [
+        "transport",
+        "orchestration",
+        "corpus",
+        "graph",
+        "precision",
+        "store"
+      ],
+      "verification": "python3 -m examples.walk fit",
+      "steps": [
+        "POST /qf/v1/fit",
+        "语料角色、形状和实际观测共同控制秩",
+        "P85 和 P100 给出不同输入范围"
+      ]
+    },
+    {
+      "id": "compile",
+      "name": "编译 CPU 计划",
+      "entry": "POST /qf/v1/plan",
+      "success": "六条指令记录各输出尺度",
+      "failure": "拒绝错图尺度",
+      "module_ids": [
+        "transport",
+        "orchestration",
+        "graph",
+        "precision",
+        "store"
+      ],
+      "verification": "python3 -m examples.walk compile",
+      "steps": [
+        "POST /qf/v1/plan",
+        "相同宽度不能代替实际权重身份",
+        "六条指令记录各输出尺度"
+      ]
+    },
+    {
+      "id": "compare",
+      "name": "对照留出集",
+      "entry": "POST /qf/v1/study",
+      "success": "逐行、总体和分群证据",
+      "failure": "拒绝标定向量泄漏",
+      "module_ids": [
+        "transport",
+        "orchestration",
+        "precision",
+        "corpus",
+        "study",
+        "graph",
+        "store"
+      ],
+      "verification": "python3 -m examples.walk compare",
+      "steps": [
+        "POST /qf/v1/study",
+        "独立性按向量而非可改名 ID 核对",
+        "逐行、总体和分群证据"
+      ]
+    },
+    {
+      "id": "probe",
+      "name": "重开逐张量探针",
+      "entry": "GET /qf/v1/study/{id}/probe/{row}",
+      "success": "七个张量与旧试验一致",
+      "failure": "未知样本 404",
+      "module_ids": [
+        "transport",
+        "orchestration",
+        "precision",
+        "graph",
+        "study",
+        "store"
+      ],
+      "verification": "python3 -m examples.walk probe",
+      "steps": [
+        "GET /qf/v1/study/{id}/probe/{row}",
+        "探针使用原图和原计划的同一输入",
+        "七个张量与旧试验一致"
+      ]
+    },
+    {
+      "id": "qualify",
+      "name": "签发资格",
+      "entry": "POST /qf/v1/qualify",
+      "success": "通过、待补、退回可分别观察",
+      "failure": "拒绝激活退回资格",
+      "module_ids": [
+        "transport",
+        "orchestration",
+        "study",
+        "release",
+        "store"
+      ],
+      "verification": "python3 -m examples.walk qualify",
+      "steps": [
+        "POST /qf/v1/qualify",
+        "已有超限与覆盖不足对通道决定不同",
+        "通过、待补、退回可分别观察"
+      ]
+    },
+    {
+      "id": "activate",
+      "name": "激活通道",
+      "entry": "POST /qf/v1/activate",
+      "success": "追加首个通道版本",
+      "failure": "拒绝过时版本",
+      "module_ids": [
+        "transport",
+        "orchestration",
+        "release",
+        "graph",
+        "store"
+      ],
+      "verification": "python3 -m examples.walk activate",
+      "steps": [
+        "POST /qf/v1/activate",
+        "固定资格须兼容通道契约，切换原子提交",
+        "追加首个通道版本"
+      ]
+    },
+    {
+      "id": "score",
+      "name": "定版推理",
+      "entry": "POST /qf/v1/score",
+      "success": "返回版本、类别及 logits",
+      "failure": "拒绝未知通道和错宽输入",
+      "module_ids": [
+        "transport",
+        "orchestration",
+        "release",
+        "precision",
+        "graph",
+        "store"
+      ],
+      "verification": "python3 -m examples.walk score",
+      "steps": [
+        "POST /qf/v1/score",
+        "执行与返回值依赖同一个固定版本",
+        "返回版本、类别及 logits"
+      ]
+    },
+    {
+      "id": "restore",
+      "name": "恢复历史资格",
+      "entry": "POST /qf/v1/restore",
+      "success": "v3 引用原 v1 资格",
+      "failure": "拒绝非当前通道的恢复写入",
+      "module_ids": [
+        "transport",
+        "orchestration",
+        "release",
+        "precision",
+        "store"
+      ],
+      "verification": "python3 -m examples.walk restore",
+      "steps": [
+        "POST /qf/v1/restore",
+        "恢复以新版本可追踪，保留中间状态",
+        "v3 引用原 v1 资格"
+      ]
+    },
+    {
+      "id": "restart",
+      "name": "重启后读取",
+      "entry": "POST /qf/v1/score，经两个服务实例",
+      "success": "重启前后输出和版本一致",
+      "failure": "拒绝恢复当前版本",
+      "module_ids": [
+        "transport",
+        "orchestration",
+        "release",
+        "precision",
+        "store"
+      ],
+      "verification": "python3 -m examples.walk restart",
+      "steps": [
+        "POST /qf/v1/score，经两个服务实例",
+        "由已持久化计划驱动推理，无需再拟合",
+        "重启前后输出和版本一致"
+      ]
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "state_machine",
+      "capacity",
+      "policy_rules",
+      "lineage",
+      "snapshot_consistency",
+      "idempotency",
+      "error_propagation",
+      "concurrency",
+      "versioning_audit",
+      "recovery_rollback"
+    ]
+  }
+}

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121b19">
+  <title>晶渡 · CPU 推理验收台</title>
+  <link rel="stylesheet" href="/quartz.css">
+  <script type="module" src="/quartz.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="晶渡首页"><span class="mark" aria-hidden="true"></span><span>晶渡 <small>QUARTZ FERRY</small></span></a>
+    <div class="service"><span></span> CPU 推理验收台</div>
+    <button id="demo" class="neutral">运行合成演练</button>
+  </header>
+  <main>
+    <div class="lead">
+      <div><h1>量化工作台</h1><p>拟合激活尺度，对照留出样本，核验通道发布。</p></div>
+      <span id="message" role="status" aria-live="polite">等待选择或登记计算图</span>
+    </div>
+    <nav aria-label="工作台步骤" class="tabs">
+      <button aria-controls="prepare" aria-pressed="true">图与编译</button>
+      <button aria-controls="compare" aria-pressed="false">对照与探针</button>
+      <button aria-controls="serving" aria-pressed="false">通道发布</button>
+    </nav>
+    <section id="prepare" class="workspace">
+      <div class="panel surface">
+        <header><div><span class="eyebrow">FLOAT → INT8</span><h2 id="graph-title">计算图</h2></div><span id="plan-state" class="badge">等待登记</span></header>
+        <div id="topology" class="topology" aria-label="计算图张量及前驱"></div>
+        <div class="panel-divider"></div>
+        <h3>激活尺度</h3><div id="ranges" class="table-area"><p class="empty">拟合后可查看各张量的样本量、范围和量化尺度。</p></div>
+      </div>
+      <aside class="panel controls">
+        <h2>准备输入</h2>
+        <label>模型图<select id="graph"></select></label>
+        <label>标定样本<select id="fit-corpus"></select></label>
+        <label>激活范围分位（%）<input id="percentile" type="number" min="1" max="100" value="100"></label>
+        <button id="fit" class="neutral">拟合激活尺度</button>
+        <label>尺度表<select id="fit-record"></select></label>
+        <button id="compile" class="primary">编译 INT8 计划</button>
+        <details><summary>登记自定义图或样本</summary>
+          <label>类型<select id="upload-kind"><option value="graph">模型图</option><option value="corpus">样本集</option></select></label>
+          <label>JSON<textarea id="upload" spellcheck="false" rows="7" placeholder="粘贴模型图或样本集 JSON"></textarea></label>
+          <button id="register" class="neutral">登记</button>
+        </details>
+      </aside>
+    </section>
+    <section id="compare" class="workspace" hidden>
+      <div class="panel surface">
+        <header><div><span class="eyebrow">FLOAT / INT8</span><h2>留出试验</h2></div><span id="study-state" class="badge">等待对照</span></header>
+        <div id="metrics" class="metrics"></div>
+        <h3>群体结果</h3><div id="cohorts" class="table-area"></div>
+        <h3>逐样本证据</h3><div id="rows" class="table-area"></div>
+        <h3>逐张量探针</h3><div id="probe-detail" class="table-area"><p class="empty">选择试验中的一条样本，查看量化前后的张量。</p></div>
+      </div>
+      <aside class="panel controls">
+        <h2>配置对照</h2>
+        <label>INT8 计划<select id="plan"></select></label>
+        <label>留出样本<select id="holdout"></select></label>
+        <button id="study" class="primary">执行成对对照</button>
+        <label>已保存试验<select id="study-record"></select></label>
+        <label>探针样本<select id="row"></select></label>
+        <button id="probe" class="neutral">检查张量</button>
+        <details open><summary>验收门槛</summary><label>总体和分群门槛 JSON<textarea id="policy" rows="11" spellcheck="false"></textarea></label>
+          <button id="qualify" class="neutral">签发验收结论</button>
+        </details>
+      </aside>
+    </section>
+    <section id="serving" class="workspace" hidden>
+      <div class="panel surface">
+        <header><div><span class="eyebrow">SERVING REVISION</span><h2>通道证据</h2></div><span id="channel-state" class="badge">等待查询</span></header>
+        <h3>验收结论</h3><div id="qdetail" class="table-area"></div>
+        <h3>版本记录</h3><div id="versions" class="table-area"></div>
+        <h3>试跑输出</h3><div id="result" class="table-area"><p class="empty">运行试跑后显示类别、输出数值与固定版本。</p></div>
+      </div>
+      <aside class="panel controls">
+        <h2>试跑通道</h2>
+        <label>资格记录<select id="qualification"></select></label>
+        <label>通道名称<input id="berth" value="amber-cpu" list="known-berths" maxlength="40"><datalist id="known-berths"></datalist></label>
+        <button id="lookup" class="neutral">读取通道版本</button>
+        <label>预期版本<input id="revision" type="number" min="0" value="0"></label>
+        <button id="activate" class="primary">激活资格</button>
+        <label>历史版本<select id="prior"></select></label>
+        <button id="restore" class="neutral">恢复此版本</button>
+        <div class="panel-divider"></div>
+        <label>试跑输入向量<textarea id="features" rows="2" spellcheck="false"></textarea></label>
+        <button id="score" class="primary">执行推理</button>
+      </aside>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,2603 @@
+{
+  "task_source_schema_version": 1,
+  "cc_feedback_profile": "cc-feedback-2611",
+  "project_domain": "基础设施",
+  "project_subdirection": "ML训练与推理系统",
+  "supported_task_types": [
+    "功能开发",
+    "功能优化",
+    "代码重构",
+    "质量保障",
+    "技术讨论",
+    "部署运维"
+  ],
+  "type_coverage": {
+    "功能开发": {
+      "status": "supported",
+      "reason": "图、标定、编译及探针开放了不同于当前全图单计划的量化能力",
+      "source_anchors": [
+        "quartzferry/precision/plan.py",
+        "quartzferry/precision/fit.py",
+        "quartzferry/study/probe.py"
+      ]
+    },
+    "功能优化": {
+      "status": "supported",
+      "reason": "离线拟合、配对资格和固定通道可独立改变保证",
+      "source_anchors": [
+        "quartzferry/precision/fit.py",
+        "quartzferry/study/policy.py",
+        "quartzferry/berth/revisions.py"
+      ]
+    },
+    "Bugfix": {
+      "status": "no_verified_defect",
+      "reason": "12 条工作流均通过，未发现可出题的已验证缺陷",
+      "source_anchors": [
+        "quartzferry/precision/kernel.py",
+        "quartzferry/study/policy.py",
+        "quartzferry/berth/revisions.py"
+      ]
+    },
+    "代码重构": {
+      "status": "supported",
+      "reason": "可按算子形状、编译与多解释器契约考虑跨层重构，保留现有两路径与探针结果",
+      "source_anchors": [
+        "quartzferry/graph/shapes.py",
+        "quartzferry/graph/floating.py",
+        "quartzferry/precision/kernel.py"
+      ]
+    },
+    "依赖升级与迁移": {
+      "status": "unsupported",
+      "reason": "现有项目无需外部依赖，只有一套持久化格式，尚无真实兼容迁移目标",
+      "source_anchors": [
+        "quartzferry/storage/schema.py",
+        "quartzferry/web/http.py"
+      ]
+    },
+    "质量保障": {
+      "status": "supported",
+      "reason": "独立复核加法尺度汇合的边界数值与下游使用",
+      "source_anchors": [
+        "quartzferry/precision/kernel.py",
+        "quartzferry/precision/units.py",
+        "quartzferry/study/probe.py"
+      ]
+    },
+    "项目维护": {
+      "status": "unsupported",
+      "reason": "已有独立演练和支持矩阵的操作入口，剩余维护方向缺少独立于本轮功能或运维任务的正式交付",
+      "source_anchors": [
+        "quartzferry/web/routes.py",
+        "quartzferry/berth/release.py"
+      ]
+    },
+    "技术讨论": {
+      "status": "supported",
+      "reason": "按群体测得截断及翻转，可以给出有条件的共享和专用尺度决策",
+      "source_anchors": [
+        "quartzferry/precision/fit.py",
+        "quartzferry/study/rollup.py",
+        "quartzferry/berth/serve.py"
+      ]
+    },
+    "问题排查与诊断": {
+      "status": "unsupported",
+      "reason": "没有与讨论题独立且具备多种合理初始解释的真实事故观测",
+      "source_anchors": [
+        "quartzferry/study/paired.py",
+        "quartzferry/study/probe.py"
+      ]
+    },
+    "部署运维": {
+      "status": "supported",
+      "reason": "通道状态持久化和 revision 回显，可本机验证多实例切换与回退",
+      "source_anchors": [
+        "quartzferry/berth/revisions.py",
+        "quartzferry/berth/serve.py",
+        "quartzferry/storage/database.py"
+      ]
+    },
+    "泛Agent需求": {
+      "status": "unsupported",
+      "reason": "案例输入均是域内图和样本，暂无需要跨资源判断的独立交付",
+      "source_anchors": [
+        "quartzferry/web/service.py",
+        "quartzferry/study/report.py"
+      ]
+    }
+  },
+  "prompt_contract": {
+    "schema_version": 1,
+    "mode": "integrated",
+    "baseline_tier": "deep-task-ready",
+    "generation_scope": {
+      "mode": "all_supported"
+    },
+    "maximum_project_prompts": 10,
+    "minimum_active_prompts": {},
+    "minimum_anchors": {
+      "功能开发": 15,
+      "功能优化": 15,
+      "质量保障": 15,
+      "技术讨论": 15,
+      "部署运维": 15
+    },
+    "capacity_floor": {
+      "modules": 8,
+      "workflows": 10,
+      "mechanisms": 8,
+      "entities": 8,
+      "state_machines": 5,
+      "extension_seams": 12,
+      "tension_points": 10
+    }
+  },
+  "entities": [
+    {
+      "id": "graph",
+      "label": "计算图",
+      "relations": [
+        "tensor.belongs_to.graph"
+      ],
+      "invariants": [
+        "输出约定固定"
+      ]
+    },
+    {
+      "id": "tensor",
+      "label": "张量",
+      "relations": [
+        "tensor.depends_on.tensor"
+      ],
+      "invariants": [
+        "前驱在当前结点之前"
+      ]
+    },
+    {
+      "id": "corpus",
+      "label": "样本集",
+      "relations": [
+        "row.belongs_to.corpus"
+      ],
+      "invariants": [
+        "固定拟合或留出角色"
+      ]
+    },
+    {
+      "id": "row",
+      "label": "样本行",
+      "relations": [
+        "row.belongs_to.corpus"
+      ],
+      "invariants": [
+        "行 ID 集内唯一"
+      ]
+    },
+    {
+      "id": "fit",
+      "label": "尺度表",
+      "relations": [
+        "fit.from.graph",
+        "fit.from.corpus"
+      ],
+      "invariants": [
+        "张量范围绑定原始浮点观测"
+      ]
+    },
+    {
+      "id": "plan",
+      "label": "量化计划",
+      "relations": [
+        "plan.from.fit"
+      ],
+      "invariants": [
+        "重放取实际已编译指令"
+      ]
+    },
+    {
+      "id": "study",
+      "label": "对照试验",
+      "relations": [
+        "study.uses.plan",
+        "study.uses.corpus"
+      ],
+      "invariants": [
+        "固定与标定不相交的留出集"
+      ]
+    },
+    {
+      "id": "qualification",
+      "label": "资格",
+      "relations": [
+        "qualification.from.study"
+      ],
+      "invariants": [
+        "覆盖不足不能通过"
+      ]
+    },
+    {
+      "id": "berth",
+      "label": "通道",
+      "relations": [
+        "revision.belongs_to.berth"
+      ],
+      "invariants": [
+        "输入宽度及有序类别不变"
+      ]
+    },
+    {
+      "id": "revision",
+      "label": "发布版本",
+      "relations": [
+        "revision.uses.qualification"
+      ],
+      "invariants": [
+        "版本只追加"
+      ]
+    }
+  ],
+  "state_machines": [
+    {
+      "subject": "graph",
+      "states": [
+        "submitted",
+        "registered",
+        "refused"
+      ],
+      "transitions": [
+        "submitted->registered",
+        "submitted->refused"
+      ],
+      "invariants": [
+        "库内图形状固定"
+      ]
+    },
+    {
+      "subject": "fit",
+      "states": [
+        "requested",
+        "fitted",
+        "refused"
+      ],
+      "transitions": [
+        "requested->fitted",
+        "requested->refused"
+      ],
+      "invariants": [
+        "角色或维度不符拒绝拟合"
+      ]
+    },
+    {
+      "subject": "plan",
+      "states": [
+        "requested",
+        "compiled",
+        "refused"
+      ],
+      "transitions": [
+        "requested->compiled",
+        "requested->refused"
+      ],
+      "invariants": [
+        "编译须满足整数累加边界"
+      ]
+    },
+    {
+      "subject": "qualification",
+      "states": [
+        "unchecked",
+        "pass",
+        "insufficient",
+        "rejected"
+      ],
+      "transitions": [
+        "unchecked->pass",
+        "unchecked->insufficient",
+        "unchecked->rejected"
+      ],
+      "invariants": [
+        "已有超限优先退回"
+      ]
+    },
+    {
+      "subject": "revision",
+      "states": [
+        "unbound",
+        "active",
+        "historical"
+      ],
+      "transitions": [
+        "unbound->active",
+        "active->historical"
+      ],
+      "invariants": [
+        "历史恢复生成另一修订"
+      ]
+    }
+  ],
+  "capability_families": [
+    {
+      "family": "图尺度血缘",
+      "occupied_by": [
+        "fit",
+        "compile"
+      ],
+      "available": false
+    },
+    {
+      "family": "整数参考执行",
+      "occupied_by": [
+        "probe",
+        "score"
+      ],
+      "available": false
+    },
+    {
+      "family": "成对分群资格",
+      "occupied_by": [
+        "compare",
+        "qualify"
+      ],
+      "available": false
+    },
+    {
+      "family": "版本试跑",
+      "occupied_by": [
+        "activate",
+        "restore"
+      ],
+      "available": false
+    },
+    {
+      "family": "多目标计划适配",
+      "occupied_by": [],
+      "available": true
+    },
+    {
+      "family": "干预性数值定位",
+      "occupied_by": [],
+      "available": true
+    }
+  ],
+  "extension_seams": [
+    {
+      "id": "graph-address",
+      "anchor": "图规范和内容身份",
+      "entry": "graph/model.py:normalize",
+      "distinct_outcome": "同内容复用地址，孤立算子不能登记",
+      "mechanism": "lineage"
+    },
+    {
+      "id": "edge-width",
+      "anchor": "算子形状入口",
+      "entry": "graph/shapes.py:operator",
+      "distinct_outcome": "错宽或前向引用明确拒绝",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "float-range",
+      "anchor": "浮点参考解释器",
+      "entry": "graph/floating.py:walk",
+      "distinct_outcome": "浮点计算前驱确定各张量观测",
+      "mechanism": "capacity"
+    },
+    {
+      "id": "row-registry",
+      "anchor": "样本规范化",
+      "entry": "corpus/catalog.py:normalize",
+      "distinct_outcome": "固定用途和样本顺序可重读",
+      "mechanism": "idempotency"
+    },
+    {
+      "id": "independent",
+      "anchor": "留出独立检查",
+      "entry": "corpus/isolation.py:independent",
+      "distinct_outcome": "错误列出与标定重叠的留出行",
+      "mechanism": "lineage"
+    },
+    {
+      "id": "fit-rank",
+      "anchor": "激活观测收集",
+      "entry": "precision/fit.py:fit",
+      "distinct_outcome": "不同分位给出不同输入范围",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "signed-units",
+      "anchor": "舍入与裁剪函数",
+      "entry": "precision/units.py:encode",
+      "distinct_outcome": "整数输出和裁剪证据可从探针核对",
+      "mechanism": "capacity"
+    },
+    {
+      "id": "accumulate",
+      "anchor": "Dense 编译步骤",
+      "entry": "precision/weights.py:lower",
+      "distinct_outcome": "计划可见两输出轴的独立积累尺度",
+      "mechanism": "capacity"
+    },
+    {
+      "id": "plan-binding",
+      "anchor": "计划构建",
+      "entry": "precision/plan.py:compile_plan",
+      "distinct_outcome": "相同维度的错图不能套用尺度",
+      "mechanism": "lineage"
+    },
+    {
+      "id": "junction",
+      "anchor": "跨尺度执行",
+      "entry": "precision/kernel.py:apply",
+      "distinct_outcome": "探针可同时取汇合上游和下游张量",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "trace",
+      "anchor": "整数证据",
+      "entry": "precision/execute.py:evidence",
+      "distinct_outcome": "行级输出与试验记录相同",
+      "mechanism": "snapshot_consistency"
+    },
+    {
+      "id": "argmax",
+      "anchor": "配对走图",
+      "entry": "study/paired.py:sample",
+      "distinct_outcome": "可观察置信边界附近的类别翻转",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "rollup",
+      "anchor": "群体汇总",
+      "entry": "study/rollup.py:by_cohort",
+      "distinct_outcome": "各群体单独显示其错误",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "probe-pin",
+      "anchor": "定版探针",
+      "entry": "study/probe.py:probe",
+      "distinct_outcome": "错误样本不会默默换成当前行",
+      "mechanism": "snapshot_consistency"
+    },
+    {
+      "id": "policy",
+      "anchor": "资格策略",
+      "entry": "study/policy.py:evaluate",
+      "distinct_outcome": "待补与退回均阻止通道写入",
+      "mechanism": "state_machine"
+    },
+    {
+      "id": "gate",
+      "anchor": "资格激活",
+      "entry": "berth/release.py:activate",
+      "distinct_outcome": "不符合契约得到拒绝",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "revision",
+      "anchor": "版本记录",
+      "entry": "berth/revisions.py:append",
+      "distinct_outcome": "第二次使用旧版本收到冲突",
+      "mechanism": "concurrency"
+    },
+    {
+      "id": "pinned",
+      "anchor": "定版推理",
+      "entry": "berth/serve.py:score",
+      "distinct_outcome": "响应可追溯到实际执行计划",
+      "mechanism": "snapshot_consistency"
+    },
+    {
+      "id": "restore",
+      "anchor": "历史追加",
+      "entry": "berth/revisions.py:restore",
+      "distinct_outcome": "后续推理返回恢复后的新版本",
+      "mechanism": "recovery_rollback"
+    },
+    {
+      "id": "restart",
+      "anchor": "SQLite 连接生命周期",
+      "entry": "storage/database.py:session",
+      "distinct_outcome": "重启仍可试跑相同版本",
+      "mechanism": "versioning_audit"
+    }
+  ],
+  "tension_points": [
+    {
+      "workflow_id": "orient",
+      "description": "浏览器预览取合成输入，登记使用同一图校验及目录",
+      "observable_failure": "未知路由 404"
+    },
+    {
+      "workflow_id": "graph",
+      "description": "已验证拓扑作为后续计算契约",
+      "observable_failure": "拒绝前向引用"
+    },
+    {
+      "workflow_id": "corpus",
+      "description": "同一行 ID 只指一个输入",
+      "observable_failure": "拒绝重复行"
+    },
+    {
+      "workflow_id": "fit",
+      "description": "语料角色、形状和实际观测共同控制秩",
+      "observable_failure": "拒绝 holdout 标定"
+    },
+    {
+      "workflow_id": "compile",
+      "description": "相同宽度不能代替实际权重身份",
+      "observable_failure": "拒绝错图尺度"
+    },
+    {
+      "workflow_id": "compare",
+      "description": "独立性按向量而非可改名 ID 核对",
+      "observable_failure": "拒绝标定向量泄漏"
+    },
+    {
+      "workflow_id": "probe",
+      "description": "探针使用原图和原计划的同一输入",
+      "observable_failure": "未知样本 404"
+    },
+    {
+      "workflow_id": "qualify",
+      "description": "已有超限与覆盖不足对通道决定不同",
+      "observable_failure": "拒绝激活退回资格"
+    },
+    {
+      "workflow_id": "activate",
+      "description": "固定资格须兼容通道契约，切换原子提交",
+      "observable_failure": "拒绝过时版本"
+    },
+    {
+      "workflow_id": "score",
+      "description": "执行与返回值依赖同一个固定版本",
+      "observable_failure": "拒绝未知通道和错宽输入"
+    },
+    {
+      "workflow_id": "restore",
+      "description": "恢复以新版本可追踪，保留中间状态",
+      "observable_failure": "拒绝非当前通道的恢复写入"
+    },
+    {
+      "workflow_id": "restart",
+      "description": "由已持久化计划驱动推理，无需再拟合",
+      "observable_failure": "拒绝恢复当前版本"
+    }
+  ],
+  "prompt_anchors": [
+    {
+      "id": "1-graph-address",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "模型图",
+      "state": "规范化",
+      "invariant": "最后节点及类名共同定义有序输出",
+      "observable": "同内容复用地址，孤立算子不能登记",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "graph"
+      ],
+      "source_anchors": [
+        "quartzferry/graph/model.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/graph/model.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      },
+      "extension_seam_id": "graph-address"
+    },
+    {
+      "id": "1-edge-width",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "张量边",
+      "state": "拓扑验证",
+      "invariant": "Add 同宽，Concat 保持顺序",
+      "observable": "错宽或前向引用明确拒绝",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "graph"
+      ],
+      "source_anchors": [
+        "quartzferry/graph/shapes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/graph/shapes.py"
+        ],
+        "functions": [
+          "operator"
+        ]
+      },
+      "extension_seam_id": "edge-width"
+    },
+    {
+      "id": "1-float-range",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "浮点张量",
+      "state": "采样",
+      "invariant": "激活超过上界停止，不能污染已存尺度",
+      "observable": "浮点计算前驱确定各张量观测",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "fit"
+      ],
+      "source_anchors": [
+        "quartzferry/graph/floating.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/graph/floating.py"
+        ],
+        "functions": [
+          "walk"
+        ]
+      },
+      "extension_seam_id": "float-range"
+    },
+    {
+      "id": "1-row-registry",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "样本行",
+      "state": "登记",
+      "invariant": "集内 ID 唯一且群体明确",
+      "observable": "固定用途和样本顺序可重读",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "corpus"
+      ],
+      "source_anchors": [
+        "quartzferry/corpus/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/corpus/catalog.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      },
+      "extension_seam_id": "row-registry"
+    },
+    {
+      "id": "1-independent",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "标定与留出",
+      "state": "对照前",
+      "invariant": "相同向量换名也不得复用",
+      "observable": "错误列出与标定重叠的留出行",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "quartzferry/corpus/isolation.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/corpus/isolation.py"
+        ],
+        "functions": [
+          "independent"
+        ]
+      },
+      "extension_seam_id": "independent"
+    },
+    {
+      "id": "1-fit-rank",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "激活尺度",
+      "state": "已拟合",
+      "invariant": "分位按张量所有样本通道计秩",
+      "observable": "不同分位给出不同输入范围",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "fit"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/fit.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/fit.py"
+        ],
+        "functions": [
+          "fit"
+        ]
+      },
+      "extension_seam_id": "fit-rank"
+    },
+    {
+      "id": "1-signed-units",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "量化单位",
+      "state": "编码",
+      "invariant": "半步远离零，裁剪独立计数",
+      "observable": "整数输出和裁剪证据可从探针核对",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "compile"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/units.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/units.py"
+        ],
+        "functions": [
+          "encode"
+        ]
+      },
+      "extension_seam_id": "signed-units"
+    },
+    {
+      "id": "1-accumulate",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "整型偏置与权重",
+      "state": "已编译",
+      "invariant": "偏置换算为积累单位且证明上界",
+      "observable": "计划可见两输出轴的独立积累尺度",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "compile"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/weights.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/weights.py"
+        ],
+        "functions": [
+          "lower"
+        ]
+      },
+      "extension_seam_id": "accumulate"
+    },
+    {
+      "id": "1-plan-binding",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "量化计划",
+      "state": "构建",
+      "invariant": "图身份须同尺度血缘一致",
+      "observable": "相同维度的错图不能套用尺度",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compile"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/plan.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/plan.py"
+        ],
+        "functions": [
+          "compile_plan"
+        ]
+      },
+      "extension_seam_id": "plan-binding"
+    },
+    {
+      "id": "1-junction",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "汇合算子",
+      "state": "执行",
+      "invariant": "两路尺度分别解释，结果舍入一次",
+      "observable": "探针可同时取汇合上游和下游张量",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "probe"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/kernel.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/kernel.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      },
+      "extension_seam_id": "junction"
+    },
+    {
+      "id": "1-trace",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "整数张量探针",
+      "state": "执行后",
+      "invariant": "张量保留整数、尺度和解量化",
+      "observable": "行级输出与试验记录相同",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "probe"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/execute.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/execute.py"
+        ],
+        "functions": [
+          "evidence"
+        ]
+      },
+      "extension_seam_id": "trace"
+    },
+    {
+      "id": "1-argmax",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "配对分类",
+      "state": "逐对计算",
+      "invariant": "按同一输出顺序处理并列最大",
+      "observable": "可观察置信边界附近的类别翻转",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "quartzferry/study/paired.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/paired.py"
+        ],
+        "functions": [
+          "sample"
+        ]
+      },
+      "extension_seam_id": "argmax"
+    },
+    {
+      "id": "1-rollup",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "群体统计",
+      "state": "汇总",
+      "invariant": "各群体用实际分母计算翻转",
+      "observable": "各群体单独显示其错误",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "quartzferry/study/rollup.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/rollup.py"
+        ],
+        "functions": [
+          "by_cohort"
+        ]
+      },
+      "extension_seam_id": "rollup"
+    },
+    {
+      "id": "1-probe-pin",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "留出行探针",
+      "state": "重放",
+      "invariant": "固定计划与样本集才可复算旧结果",
+      "observable": "错误样本不会默默换成当前行",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "probe"
+      ],
+      "source_anchors": [
+        "quartzferry/study/probe.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/probe.py"
+        ],
+        "functions": [
+          "probe"
+        ]
+      },
+      "extension_seam_id": "probe-pin"
+    },
+    {
+      "id": "1-policy",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "验收结论",
+      "state": "已签发",
+      "invariant": "已有超限优先于覆盖不足",
+      "observable": "待补与退回均阻止通道写入",
+      "primary_mechanism": "state_machine",
+      "workflow_ids": [
+        "qualify"
+      ],
+      "source_anchors": [
+        "quartzferry/study/policy.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/policy.py"
+        ],
+        "functions": [
+          "evaluate"
+        ]
+      },
+      "extension_seam_id": "policy"
+    },
+    {
+      "id": "1-pinned",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "试跑请求",
+      "state": "固定版本",
+      "invariant": "一次推理只消费一个通道修订",
+      "observable": "响应可追溯到实际执行计划",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "score"
+      ],
+      "source_anchors": [
+        "quartzferry/berth/serve.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/berth/serve.py"
+        ],
+        "functions": [
+          "score"
+        ]
+      },
+      "extension_seam_id": "pinned"
+    },
+    {
+      "id": "1-restore",
+      "task_type": "功能开发",
+      "capability_family": "新能力接入",
+      "subject": "历史资格",
+      "state": "已恢复",
+      "invariant": "恢复同一通道早期版本并原子追加",
+      "observable": "后续推理返回恢复后的新版本",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "restore"
+      ],
+      "source_anchors": [
+        "quartzferry/berth/revisions.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/berth/revisions.py"
+        ],
+        "functions": [
+          "restore"
+        ]
+      },
+      "extension_seam_id": "restore"
+    },
+    {
+      "id": "2-float-range",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "浮点张量",
+      "state": "采样",
+      "invariant": "激活超过上界停止，不能污染已存尺度",
+      "observable": "浮点计算前驱确定各张量观测",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "fit"
+      ],
+      "source_anchors": [
+        "quartzferry/graph/floating.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/graph/floating.py"
+        ],
+        "functions": [
+          "walk"
+        ]
+      }
+    },
+    {
+      "id": "2-row-registry",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "样本行",
+      "state": "登记",
+      "invariant": "集内 ID 唯一且群体明确",
+      "observable": "固定用途和样本顺序可重读",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "corpus"
+      ],
+      "source_anchors": [
+        "quartzferry/corpus/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/corpus/catalog.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      }
+    },
+    {
+      "id": "2-independent",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "标定与留出",
+      "state": "对照前",
+      "invariant": "相同向量换名也不得复用",
+      "observable": "错误列出与标定重叠的留出行",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "quartzferry/corpus/isolation.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/corpus/isolation.py"
+        ],
+        "functions": [
+          "independent"
+        ]
+      }
+    },
+    {
+      "id": "2-fit-rank",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "激活尺度",
+      "state": "已拟合",
+      "invariant": "分位按张量所有样本通道计秩",
+      "observable": "不同分位给出不同输入范围",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "fit"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/fit.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/fit.py"
+        ],
+        "functions": [
+          "fit"
+        ]
+      }
+    },
+    {
+      "id": "2-accumulate",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "整型偏置与权重",
+      "state": "已编译",
+      "invariant": "偏置换算为积累单位且证明上界",
+      "observable": "计划可见两输出轴的独立积累尺度",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "compile"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/weights.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/weights.py"
+        ],
+        "functions": [
+          "lower"
+        ]
+      }
+    },
+    {
+      "id": "2-plan-binding",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "量化计划",
+      "state": "构建",
+      "invariant": "图身份须同尺度血缘一致",
+      "observable": "相同维度的错图不能套用尺度",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compile"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/plan.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/plan.py"
+        ],
+        "functions": [
+          "compile_plan"
+        ]
+      }
+    },
+    {
+      "id": "2-junction",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "汇合算子",
+      "state": "执行",
+      "invariant": "两路尺度分别解释，结果舍入一次",
+      "observable": "探针可同时取汇合上游和下游张量",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "probe"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/kernel.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/kernel.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      }
+    },
+    {
+      "id": "2-trace",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "整数张量探针",
+      "state": "执行后",
+      "invariant": "张量保留整数、尺度和解量化",
+      "observable": "行级输出与试验记录相同",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "probe"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/execute.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/execute.py"
+        ],
+        "functions": [
+          "evidence"
+        ]
+      }
+    },
+    {
+      "id": "2-argmax",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "配对分类",
+      "state": "逐对计算",
+      "invariant": "按同一输出顺序处理并列最大",
+      "observable": "可观察置信边界附近的类别翻转",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "quartzferry/study/paired.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/paired.py"
+        ],
+        "functions": [
+          "sample"
+        ]
+      }
+    },
+    {
+      "id": "2-rollup",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "群体统计",
+      "state": "汇总",
+      "invariant": "各群体用实际分母计算翻转",
+      "observable": "各群体单独显示其错误",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "quartzferry/study/rollup.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/rollup.py"
+        ],
+        "functions": [
+          "by_cohort"
+        ]
+      }
+    },
+    {
+      "id": "2-probe-pin",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "留出行探针",
+      "state": "重放",
+      "invariant": "固定计划与样本集才可复算旧结果",
+      "observable": "错误样本不会默默换成当前行",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "probe"
+      ],
+      "source_anchors": [
+        "quartzferry/study/probe.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/probe.py"
+        ],
+        "functions": [
+          "probe"
+        ]
+      }
+    },
+    {
+      "id": "2-policy",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "验收结论",
+      "state": "已签发",
+      "invariant": "已有超限优先于覆盖不足",
+      "observable": "待补与退回均阻止通道写入",
+      "primary_mechanism": "state_machine",
+      "workflow_ids": [
+        "qualify"
+      ],
+      "source_anchors": [
+        "quartzferry/study/policy.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/policy.py"
+        ],
+        "functions": [
+          "evaluate"
+        ]
+      }
+    },
+    {
+      "id": "2-gate",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "通道发布资格",
+      "state": "切换",
+      "invariant": "需要通过的资格及兼容签名",
+      "observable": "不符合契约得到拒绝",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "activate"
+      ],
+      "source_anchors": [
+        "quartzferry/berth/release.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/berth/release.py"
+        ],
+        "functions": [
+          "activate"
+        ]
+      }
+    },
+    {
+      "id": "2-revision",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "通道修订",
+      "state": "已激活",
+      "invariant": "并发写者需要同一当前版本",
+      "observable": "第二次使用旧版本收到冲突",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "activate"
+      ],
+      "source_anchors": [
+        "quartzferry/berth/revisions.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/berth/revisions.py"
+        ],
+        "functions": [
+          "append"
+        ]
+      }
+    },
+    {
+      "id": "2-pinned",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "试跑请求",
+      "state": "固定版本",
+      "invariant": "一次推理只消费一个通道修订",
+      "observable": "响应可追溯到实际执行计划",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "score"
+      ],
+      "source_anchors": [
+        "quartzferry/berth/serve.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/berth/serve.py"
+        ],
+        "functions": [
+          "score"
+        ]
+      }
+    },
+    {
+      "id": "2-restore",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "历史资格",
+      "state": "已恢复",
+      "invariant": "恢复同一通道早期版本并原子追加",
+      "observable": "后续推理返回恢复后的新版本",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "restore"
+      ],
+      "source_anchors": [
+        "quartzferry/berth/revisions.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/berth/revisions.py"
+        ],
+        "functions": [
+          "restore"
+        ]
+      }
+    },
+    {
+      "id": "2-restart",
+      "task_type": "功能优化",
+      "capability_family": "既有动作的兼容点",
+      "subject": "状态库",
+      "state": "进程重启",
+      "invariant": "对象和资格可独立从 SQLite 读取",
+      "observable": "重启仍可试跑相同版本",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "restart"
+      ],
+      "source_anchors": [
+        "quartzferry/storage/database.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/storage/database.py"
+        ],
+        "functions": [
+          "session"
+        ]
+      }
+    },
+    {
+      "id": "3-graph-address",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "模型图",
+      "state": "规范化",
+      "invariant": "最后节点及类名共同定义有序输出",
+      "observable": "同内容复用地址，孤立算子不能登记",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "graph"
+      ],
+      "source_anchors": [
+        "quartzferry/graph/model.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/graph/model.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      }
+    },
+    {
+      "id": "3-edge-width",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "张量边",
+      "state": "拓扑验证",
+      "invariant": "Add 同宽，Concat 保持顺序",
+      "observable": "错宽或前向引用明确拒绝",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "graph"
+      ],
+      "source_anchors": [
+        "quartzferry/graph/shapes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/graph/shapes.py"
+        ],
+        "functions": [
+          "operator"
+        ]
+      }
+    },
+    {
+      "id": "3-float-range",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "浮点张量",
+      "state": "采样",
+      "invariant": "激活超过上界停止，不能污染已存尺度",
+      "observable": "浮点计算前驱确定各张量观测",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "fit"
+      ],
+      "source_anchors": [
+        "quartzferry/graph/floating.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/graph/floating.py"
+        ],
+        "functions": [
+          "walk"
+        ]
+      }
+    },
+    {
+      "id": "3-row-registry",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "样本行",
+      "state": "登记",
+      "invariant": "集内 ID 唯一且群体明确",
+      "observable": "固定用途和样本顺序可重读",
+      "primary_mechanism": "idempotency",
+      "workflow_ids": [
+        "corpus"
+      ],
+      "source_anchors": [
+        "quartzferry/corpus/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/corpus/catalog.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      }
+    },
+    {
+      "id": "3-independent",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "标定与留出",
+      "state": "对照前",
+      "invariant": "相同向量换名也不得复用",
+      "observable": "错误列出与标定重叠的留出行",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "quartzferry/corpus/isolation.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/corpus/isolation.py"
+        ],
+        "functions": [
+          "independent"
+        ]
+      }
+    },
+    {
+      "id": "3-fit-rank",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "激活尺度",
+      "state": "已拟合",
+      "invariant": "分位按张量所有样本通道计秩",
+      "observable": "不同分位给出不同输入范围",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "fit"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/fit.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/fit.py"
+        ],
+        "functions": [
+          "fit"
+        ]
+      }
+    },
+    {
+      "id": "3-signed-units",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "量化单位",
+      "state": "编码",
+      "invariant": "半步远离零，裁剪独立计数",
+      "observable": "整数输出和裁剪证据可从探针核对",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "compile"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/units.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/units.py"
+        ],
+        "functions": [
+          "encode"
+        ]
+      }
+    },
+    {
+      "id": "3-accumulate",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "整型偏置与权重",
+      "state": "已编译",
+      "invariant": "偏置换算为积累单位且证明上界",
+      "observable": "计划可见两输出轴的独立积累尺度",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "compile"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/weights.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/weights.py"
+        ],
+        "functions": [
+          "lower"
+        ]
+      }
+    },
+    {
+      "id": "3-plan-binding",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "量化计划",
+      "state": "构建",
+      "invariant": "图身份须同尺度血缘一致",
+      "observable": "相同维度的错图不能套用尺度",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compile"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/plan.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/plan.py"
+        ],
+        "functions": [
+          "compile_plan"
+        ]
+      }
+    },
+    {
+      "id": "3-junction",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "汇合算子",
+      "state": "执行",
+      "invariant": "两路尺度分别解释，结果舍入一次",
+      "observable": "探针可同时取汇合上游和下游张量",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "probe"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/kernel.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/kernel.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      }
+    },
+    {
+      "id": "3-trace",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "整数张量探针",
+      "state": "执行后",
+      "invariant": "张量保留整数、尺度和解量化",
+      "observable": "行级输出与试验记录相同",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "probe"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/execute.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/execute.py"
+        ],
+        "functions": [
+          "evidence"
+        ]
+      }
+    },
+    {
+      "id": "3-argmax",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "配对分类",
+      "state": "逐对计算",
+      "invariant": "按同一输出顺序处理并列最大",
+      "observable": "可观察置信边界附近的类别翻转",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "quartzferry/study/paired.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/paired.py"
+        ],
+        "functions": [
+          "sample"
+        ]
+      }
+    },
+    {
+      "id": "3-rollup",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "群体统计",
+      "state": "汇总",
+      "invariant": "各群体用实际分母计算翻转",
+      "observable": "各群体单独显示其错误",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "quartzferry/study/rollup.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/rollup.py"
+        ],
+        "functions": [
+          "by_cohort"
+        ]
+      }
+    },
+    {
+      "id": "3-probe-pin",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "留出行探针",
+      "state": "重放",
+      "invariant": "固定计划与样本集才可复算旧结果",
+      "observable": "错误样本不会默默换成当前行",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "probe"
+      ],
+      "source_anchors": [
+        "quartzferry/study/probe.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/probe.py"
+        ],
+        "functions": [
+          "probe"
+        ]
+      }
+    },
+    {
+      "id": "3-policy",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "验收结论",
+      "state": "已签发",
+      "invariant": "已有超限优先于覆盖不足",
+      "observable": "待补与退回均阻止通道写入",
+      "primary_mechanism": "state_machine",
+      "workflow_ids": [
+        "qualify"
+      ],
+      "source_anchors": [
+        "quartzferry/study/policy.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/policy.py"
+        ],
+        "functions": [
+          "evaluate"
+        ]
+      }
+    },
+    {
+      "id": "3-pinned",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "试跑请求",
+      "state": "固定版本",
+      "invariant": "一次推理只消费一个通道修订",
+      "observable": "响应可追溯到实际执行计划",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "score"
+      ],
+      "source_anchors": [
+        "quartzferry/berth/serve.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/berth/serve.py"
+        ],
+        "functions": [
+          "score"
+        ]
+      }
+    },
+    {
+      "id": "3-restore",
+      "task_type": "质量保障",
+      "capability_family": "独立证据定位",
+      "subject": "历史资格",
+      "state": "已恢复",
+      "invariant": "恢复同一通道早期版本并原子追加",
+      "observable": "后续推理返回恢复后的新版本",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "restore"
+      ],
+      "source_anchors": [
+        "quartzferry/berth/revisions.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/berth/revisions.py"
+        ],
+        "functions": [
+          "restore"
+        ]
+      }
+    },
+    {
+      "id": "4-graph-address",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "模型图",
+      "state": "规范化",
+      "invariant": "最后节点及类名共同定义有序输出",
+      "observable": "同内容复用地址，孤立算子不能登记",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "graph"
+      ],
+      "source_anchors": [
+        "quartzferry/graph/model.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/graph/model.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      }
+    },
+    {
+      "id": "4-edge-width",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "张量边",
+      "state": "拓扑验证",
+      "invariant": "Add 同宽，Concat 保持顺序",
+      "observable": "错宽或前向引用明确拒绝",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "graph"
+      ],
+      "source_anchors": [
+        "quartzferry/graph/shapes.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/graph/shapes.py"
+        ],
+        "functions": [
+          "operator"
+        ]
+      }
+    },
+    {
+      "id": "4-float-range",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "浮点张量",
+      "state": "采样",
+      "invariant": "激活超过上界停止，不能污染已存尺度",
+      "observable": "浮点计算前驱确定各张量观测",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "fit"
+      ],
+      "source_anchors": [
+        "quartzferry/graph/floating.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/graph/floating.py"
+        ],
+        "functions": [
+          "walk"
+        ]
+      }
+    },
+    {
+      "id": "4-independent",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "标定与留出",
+      "state": "对照前",
+      "invariant": "相同向量换名也不得复用",
+      "observable": "错误列出与标定重叠的留出行",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "quartzferry/corpus/isolation.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/corpus/isolation.py"
+        ],
+        "functions": [
+          "independent"
+        ]
+      }
+    },
+    {
+      "id": "4-fit-rank",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "激活尺度",
+      "state": "已拟合",
+      "invariant": "分位按张量所有样本通道计秩",
+      "observable": "不同分位给出不同输入范围",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "fit"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/fit.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/fit.py"
+        ],
+        "functions": [
+          "fit"
+        ]
+      }
+    },
+    {
+      "id": "4-signed-units",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "量化单位",
+      "state": "编码",
+      "invariant": "半步远离零，裁剪独立计数",
+      "observable": "整数输出和裁剪证据可从探针核对",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "compile"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/units.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/units.py"
+        ],
+        "functions": [
+          "encode"
+        ]
+      }
+    },
+    {
+      "id": "4-accumulate",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "整型偏置与权重",
+      "state": "已编译",
+      "invariant": "偏置换算为积累单位且证明上界",
+      "observable": "计划可见两输出轴的独立积累尺度",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "compile"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/weights.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/weights.py"
+        ],
+        "functions": [
+          "lower"
+        ]
+      }
+    },
+    {
+      "id": "4-plan-binding",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "量化计划",
+      "state": "构建",
+      "invariant": "图身份须同尺度血缘一致",
+      "observable": "相同维度的错图不能套用尺度",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compile"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/plan.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/plan.py"
+        ],
+        "functions": [
+          "compile_plan"
+        ]
+      }
+    },
+    {
+      "id": "4-junction",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "汇合算子",
+      "state": "执行",
+      "invariant": "两路尺度分别解释，结果舍入一次",
+      "observable": "探针可同时取汇合上游和下游张量",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "probe"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/kernel.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/kernel.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      }
+    },
+    {
+      "id": "4-trace",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "整数张量探针",
+      "state": "执行后",
+      "invariant": "张量保留整数、尺度和解量化",
+      "observable": "行级输出与试验记录相同",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "probe"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/execute.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/execute.py"
+        ],
+        "functions": [
+          "evidence"
+        ]
+      }
+    },
+    {
+      "id": "4-argmax",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "配对分类",
+      "state": "逐对计算",
+      "invariant": "按同一输出顺序处理并列最大",
+      "observable": "可观察置信边界附近的类别翻转",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "quartzferry/study/paired.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/paired.py"
+        ],
+        "functions": [
+          "sample"
+        ]
+      }
+    },
+    {
+      "id": "4-rollup",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "群体统计",
+      "state": "汇总",
+      "invariant": "各群体用实际分母计算翻转",
+      "observable": "各群体单独显示其错误",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "quartzferry/study/rollup.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/rollup.py"
+        ],
+        "functions": [
+          "by_cohort"
+        ]
+      }
+    },
+    {
+      "id": "4-probe-pin",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "留出行探针",
+      "state": "重放",
+      "invariant": "固定计划与样本集才可复算旧结果",
+      "observable": "错误样本不会默默换成当前行",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "probe"
+      ],
+      "source_anchors": [
+        "quartzferry/study/probe.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/probe.py"
+        ],
+        "functions": [
+          "probe"
+        ]
+      }
+    },
+    {
+      "id": "4-policy",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "验收结论",
+      "state": "已签发",
+      "invariant": "已有超限优先于覆盖不足",
+      "observable": "待补与退回均阻止通道写入",
+      "primary_mechanism": "state_machine",
+      "workflow_ids": [
+        "qualify"
+      ],
+      "source_anchors": [
+        "quartzferry/study/policy.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/policy.py"
+        ],
+        "functions": [
+          "evaluate"
+        ]
+      }
+    },
+    {
+      "id": "4-gate",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "通道发布资格",
+      "state": "切换",
+      "invariant": "需要通过的资格及兼容签名",
+      "observable": "不符合契约得到拒绝",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "activate"
+      ],
+      "source_anchors": [
+        "quartzferry/berth/release.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/berth/release.py"
+        ],
+        "functions": [
+          "activate"
+        ]
+      }
+    },
+    {
+      "id": "4-pinned",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "试跑请求",
+      "state": "固定版本",
+      "invariant": "一次推理只消费一个通道修订",
+      "observable": "响应可追溯到实际执行计划",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "score"
+      ],
+      "source_anchors": [
+        "quartzferry/berth/serve.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/berth/serve.py"
+        ],
+        "functions": [
+          "score"
+        ]
+      }
+    },
+    {
+      "id": "4-restart",
+      "task_type": "技术讨论",
+      "capability_family": "实测决策证据",
+      "subject": "状态库",
+      "state": "进程重启",
+      "invariant": "对象和资格可独立从 SQLite 读取",
+      "observable": "重启仍可试跑相同版本",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "restart"
+      ],
+      "source_anchors": [
+        "quartzferry/storage/database.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/storage/database.py"
+        ],
+        "functions": [
+          "session"
+        ]
+      }
+    },
+    {
+      "id": "5-graph-address",
+      "task_type": "部署运维",
+      "capability_family": "就绪、切换或回退可观测事实",
+      "subject": "模型图",
+      "state": "规范化",
+      "invariant": "最后节点及类名共同定义有序输出",
+      "observable": "同内容复用地址，孤立算子不能登记",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "graph"
+      ],
+      "source_anchors": [
+        "quartzferry/graph/model.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/graph/model.py"
+        ],
+        "functions": [
+          "normalize"
+        ]
+      }
+    },
+    {
+      "id": "5-independent",
+      "task_type": "部署运维",
+      "capability_family": "就绪、切换或回退可观测事实",
+      "subject": "标定与留出",
+      "state": "对照前",
+      "invariant": "相同向量换名也不得复用",
+      "observable": "错误列出与标定重叠的留出行",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "quartzferry/corpus/isolation.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/corpus/isolation.py"
+        ],
+        "functions": [
+          "independent"
+        ]
+      }
+    },
+    {
+      "id": "5-fit-rank",
+      "task_type": "部署运维",
+      "capability_family": "就绪、切换或回退可观测事实",
+      "subject": "激活尺度",
+      "state": "已拟合",
+      "invariant": "分位按张量所有样本通道计秩",
+      "observable": "不同分位给出不同输入范围",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "fit"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/fit.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/fit.py"
+        ],
+        "functions": [
+          "fit"
+        ]
+      }
+    },
+    {
+      "id": "5-accumulate",
+      "task_type": "部署运维",
+      "capability_family": "就绪、切换或回退可观测事实",
+      "subject": "整型偏置与权重",
+      "state": "已编译",
+      "invariant": "偏置换算为积累单位且证明上界",
+      "observable": "计划可见两输出轴的独立积累尺度",
+      "primary_mechanism": "capacity",
+      "workflow_ids": [
+        "compile"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/weights.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/weights.py"
+        ],
+        "functions": [
+          "lower"
+        ]
+      }
+    },
+    {
+      "id": "5-plan-binding",
+      "task_type": "部署运维",
+      "capability_family": "就绪、切换或回退可观测事实",
+      "subject": "量化计划",
+      "state": "构建",
+      "invariant": "图身份须同尺度血缘一致",
+      "observable": "相同维度的错图不能套用尺度",
+      "primary_mechanism": "lineage",
+      "workflow_ids": [
+        "compile"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/plan.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/plan.py"
+        ],
+        "functions": [
+          "compile_plan"
+        ]
+      }
+    },
+    {
+      "id": "5-junction",
+      "task_type": "部署运维",
+      "capability_family": "就绪、切换或回退可观测事实",
+      "subject": "汇合算子",
+      "state": "执行",
+      "invariant": "两路尺度分别解释，结果舍入一次",
+      "observable": "探针可同时取汇合上游和下游张量",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "probe"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/kernel.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/kernel.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      }
+    },
+    {
+      "id": "5-trace",
+      "task_type": "部署运维",
+      "capability_family": "就绪、切换或回退可观测事实",
+      "subject": "整数张量探针",
+      "state": "执行后",
+      "invariant": "张量保留整数、尺度和解量化",
+      "observable": "行级输出与试验记录相同",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "probe"
+      ],
+      "source_anchors": [
+        "quartzferry/precision/execute.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/precision/execute.py"
+        ],
+        "functions": [
+          "evidence"
+        ]
+      }
+    },
+    {
+      "id": "5-argmax",
+      "task_type": "部署运维",
+      "capability_family": "就绪、切换或回退可观测事实",
+      "subject": "配对分类",
+      "state": "逐对计算",
+      "invariant": "按同一输出顺序处理并列最大",
+      "observable": "可观察置信边界附近的类别翻转",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "quartzferry/study/paired.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/paired.py"
+        ],
+        "functions": [
+          "sample"
+        ]
+      }
+    },
+    {
+      "id": "5-rollup",
+      "task_type": "部署运维",
+      "capability_family": "就绪、切换或回退可观测事实",
+      "subject": "群体统计",
+      "state": "汇总",
+      "invariant": "各群体用实际分母计算翻转",
+      "observable": "各群体单独显示其错误",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "compare"
+      ],
+      "source_anchors": [
+        "quartzferry/study/rollup.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/rollup.py"
+        ],
+        "functions": [
+          "by_cohort"
+        ]
+      }
+    },
+    {
+      "id": "5-probe-pin",
+      "task_type": "部署运维",
+      "capability_family": "就绪、切换或回退可观测事实",
+      "subject": "留出行探针",
+      "state": "重放",
+      "invariant": "固定计划与样本集才可复算旧结果",
+      "observable": "错误样本不会默默换成当前行",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "probe"
+      ],
+      "source_anchors": [
+        "quartzferry/study/probe.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/probe.py"
+        ],
+        "functions": [
+          "probe"
+        ]
+      }
+    },
+    {
+      "id": "5-policy",
+      "task_type": "部署运维",
+      "capability_family": "就绪、切换或回退可观测事实",
+      "subject": "验收结论",
+      "state": "已签发",
+      "invariant": "已有超限优先于覆盖不足",
+      "observable": "待补与退回均阻止通道写入",
+      "primary_mechanism": "state_machine",
+      "workflow_ids": [
+        "qualify"
+      ],
+      "source_anchors": [
+        "quartzferry/study/policy.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/study/policy.py"
+        ],
+        "functions": [
+          "evaluate"
+        ]
+      }
+    },
+    {
+      "id": "5-gate",
+      "task_type": "部署运维",
+      "capability_family": "就绪、切换或回退可观测事实",
+      "subject": "通道发布资格",
+      "state": "切换",
+      "invariant": "需要通过的资格及兼容签名",
+      "observable": "不符合契约得到拒绝",
+      "primary_mechanism": "policy_rules",
+      "workflow_ids": [
+        "activate"
+      ],
+      "source_anchors": [
+        "quartzferry/berth/release.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/berth/release.py"
+        ],
+        "functions": [
+          "activate"
+        ]
+      }
+    },
+    {
+      "id": "5-revision",
+      "task_type": "部署运维",
+      "capability_family": "就绪、切换或回退可观测事实",
+      "subject": "通道修订",
+      "state": "已激活",
+      "invariant": "并发写者需要同一当前版本",
+      "observable": "第二次使用旧版本收到冲突",
+      "primary_mechanism": "concurrency",
+      "workflow_ids": [
+        "activate"
+      ],
+      "source_anchors": [
+        "quartzferry/berth/revisions.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/berth/revisions.py"
+        ],
+        "functions": [
+          "append"
+        ]
+      }
+    },
+    {
+      "id": "5-pinned",
+      "task_type": "部署运维",
+      "capability_family": "就绪、切换或回退可观测事实",
+      "subject": "试跑请求",
+      "state": "固定版本",
+      "invariant": "一次推理只消费一个通道修订",
+      "observable": "响应可追溯到实际执行计划",
+      "primary_mechanism": "snapshot_consistency",
+      "workflow_ids": [
+        "score"
+      ],
+      "source_anchors": [
+        "quartzferry/berth/serve.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/berth/serve.py"
+        ],
+        "functions": [
+          "score"
+        ]
+      }
+    },
+    {
+      "id": "5-restore",
+      "task_type": "部署运维",
+      "capability_family": "就绪、切换或回退可观测事实",
+      "subject": "历史资格",
+      "state": "已恢复",
+      "invariant": "恢复同一通道早期版本并原子追加",
+      "observable": "后续推理返回恢复后的新版本",
+      "primary_mechanism": "recovery_rollback",
+      "workflow_ids": [
+        "restore"
+      ],
+      "source_anchors": [
+        "quartzferry/berth/revisions.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/berth/revisions.py"
+        ],
+        "functions": [
+          "restore"
+        ]
+      }
+    },
+    {
+      "id": "5-restart",
+      "task_type": "部署运维",
+      "capability_family": "就绪、切换或回退可观测事实",
+      "subject": "状态库",
+      "state": "进程重启",
+      "invariant": "对象和资格可独立从 SQLite 读取",
+      "observable": "重启仍可试跑相同版本",
+      "primary_mechanism": "versioning_audit",
+      "workflow_ids": [
+        "restart"
+      ],
+      "source_anchors": [
+        "quartzferry/storage/database.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "quartzferry/storage/database.py"
+        ],
+        "functions": [
+          "session"
+        ]
+      }
+    }
+  ]
+}

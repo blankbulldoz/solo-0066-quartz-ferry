@@ -1,0 +1,63 @@
+{
+  "language": "Python + HTML/CSS/JavaScript",
+  "project_shape": "fullstack",
+  "source_extensions": [
+    ".py",
+    ".html",
+    ".js",
+    ".css"
+  ],
+  "build_command": "python3 -m compileall -q quartzferry examples",
+  "run_command": "python3 -m quartzferry",
+  "testing": "deferred",
+  "workflow_checks": [
+    {
+      "workflow_id": "orient",
+      "command": "python3 -m examples.walk orient"
+    },
+    {
+      "workflow_id": "graph",
+      "command": "python3 -m examples.walk graph"
+    },
+    {
+      "workflow_id": "corpus",
+      "command": "python3 -m examples.walk corpus"
+    },
+    {
+      "workflow_id": "fit",
+      "command": "python3 -m examples.walk fit"
+    },
+    {
+      "workflow_id": "compile",
+      "command": "python3 -m examples.walk compile"
+    },
+    {
+      "workflow_id": "compare",
+      "command": "python3 -m examples.walk compare"
+    },
+    {
+      "workflow_id": "probe",
+      "command": "python3 -m examples.walk probe"
+    },
+    {
+      "workflow_id": "qualify",
+      "command": "python3 -m examples.walk qualify"
+    },
+    {
+      "workflow_id": "activate",
+      "command": "python3 -m examples.walk activate"
+    },
+    {
+      "workflow_id": "score",
+      "command": "python3 -m examples.walk score"
+    },
+    {
+      "workflow_id": "restore",
+      "command": "python3 -m examples.walk restore"
+    },
+    {
+      "workflow_id": "restart",
+      "command": "python3 -m examples.walk restart"
+    }
+  ]
+}
