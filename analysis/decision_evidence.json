@@ -1,0 +1,1899 @@
+{
+  "graph_title": "琥珀残差图",
+  "policy_used": {
+    "overall": {
+      "max_abs": 0.8,
+      "flip_fraction": 0.25,
+      "min_rows": 8
+    },
+    "cohorts": [
+      {
+        "cohort": "edge",
+        "max_abs": 0.8,
+        "flip_fraction": 0.5,
+        "min_rows": 3
+      }
+    ]
+  },
+  "track_A_builtin": {
+    "holdout_rows_fixed": [
+      "wire-01",
+      "wire-02",
+      "wire-03",
+      "wire-04",
+      "wire-05",
+      "wire-06",
+      "wire-07",
+      "wire-08",
+      "wire-09",
+      "wire-10",
+      "wire-11",
+      "wire-12"
+    ],
+    "P100": {
+      "fit_id": "fit-29fe2a263ea1fc14d9bb59fb9f3caa0542077309f78bb4464854dd7928ebad5d",
+      "plan_id": "plan-bcc3b9650a66047a2b26dd91ec84a385e397a7bf64a28474a860aa78d68a9e02",
+      "study_id": "study-ae9a1126ead76b6383eb378ed70b76d78cda4c5fd3b09d7c23be7db232448aac",
+      "scales": {
+        "aperture": 0.039370079,
+        "in": 0.023622047,
+        "join": 0.032086614,
+        "lanes": 0.032086614,
+        "lens": 0.039370079,
+        "logits": 0.02990748,
+        "return": 0.012322835
+      },
+      "input_range": 3.0,
+      "overall": {
+        "clipped_values": 0,
+        "count": 12,
+        "flips": 1,
+        "max_abs": 0.03728,
+        "mean_row_max": 0.021228
+      },
+      "cohorts": {
+        "common": {
+          "count": 8,
+          "flips": 0,
+          "max_abs": 0.03728,
+          "mean_row_max": 0.023149,
+          "clipped_values": 0,
+          "flip_wilson95": {
+            "point": 0.0,
+            "lo": 0.0,
+            "hi": 0.3244
+          }
+        },
+        "edge": {
+          "count": 4,
+          "flips": 1,
+          "max_abs": 0.02007,
+          "mean_row_max": 0.017387,
+          "clipped_values": 0,
+          "flip_wilson95": {
+            "point": 0.25,
+            "lo": 0.0456,
+            "hi": 0.6994
+          }
+        }
+      },
+      "rows": [
+        {
+          "id": "wire-01",
+          "cohort": "common",
+          "flipped": false,
+          "max_abs": 0.031917,
+          "float": [
+            0.63748,
+            0.71577
+          ],
+          "int8": [
+            0.657965,
+            0.747687
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-02",
+          "cohort": "common",
+          "flipped": false,
+          "max_abs": 0.012002,
+          "float": [
+            0.31698,
+            0.72562
+          ],
+          "int8": [
+            0.328982,
+            0.71778
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-03",
+          "cohort": "common",
+          "flipped": false,
+          "max_abs": 0.010225,
+          "float": [
+            0.7118,
+            0.3093
+          ],
+          "int8": [
+            0.71778,
+            0.299075
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-04",
+          "cohort": "common",
+          "flipped": false,
+          "max_abs": 0.032455,
+          "float": [
+            0.26662,
+            0.2229
+          ],
+          "int8": [
+            0.299075,
+            0.209352
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-05",
+          "cohort": "common",
+          "flipped": false,
+          "max_abs": 0.021505,
+          "float": [
+            0.2783,
+            0.3972
+          ],
+          "int8": [
+            0.299075,
+            0.418705
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-06",
+          "cohort": "common",
+          "flipped": false,
+          "max_abs": 0.018413,
+          "float": [
+            1.00536,
+            0.62785
+          ],
+          "int8": [
+            0.986947,
+            0.628057
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-07",
+          "cohort": "common",
+          "flipped": false,
+          "max_abs": 0.021397,
+          "float": [
+            0.65904,
+            0.12814
+          ],
+          "int8": [
+            0.657965,
+            0.149537
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-08",
+          "cohort": "common",
+          "flipped": false,
+          "max_abs": 0.03728,
+          "float": [
+            0.7758,
+            0.5158
+          ],
+          "int8": [
+            0.777594,
+            0.47852
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-09",
+          "cohort": "edge",
+          "flipped": false,
+          "max_abs": 0.02007,
+          "float": [
+            1.94124,
+            -0.1397
+          ],
+          "int8": [
+            1.943986,
+            -0.11963
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-10",
+          "cohort": "edge",
+          "flipped": false,
+          "max_abs": 0.016944,
+          "float": [
+            1.3588,
+            -0.2182
+          ],
+          "int8": [
+            1.375744,
+            -0.209352
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-11",
+          "cohort": "edge",
+          "flipped": false,
+          "max_abs": 0.018265,
+          "float": [
+            -0.07808,
+            3.5357
+          ],
+          "int8": [
+            -0.059815,
+            3.529083
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-12",
+          "cohort": "edge",
+          "flipped": true,
+          "max_abs": 0.014268,
+          "float": [
+            0.224992,
+            0.232548
+          ],
+          "int8": [
+            0.23926,
+            0.23926
+          ],
+          "clipped": {}
+        }
+      ],
+      "qualify_min_rows_3": "pass",
+      "qualify_min_rows_5": "insufficient"
+    },
+    "P85": {
+      "fit_id": "fit-f0605db0b33b31abcdda05283b18515f30f0c93d722868fbde04f885395f71f4",
+      "plan_id": "plan-bf06215b3723766f3a5f5c0b9f3d9d2a05b49c739633f85986493b2c03c6eef8",
+      "study_id": "study-791279d0617ac5fef5fabf7aaac7ae827172c85a96712849b4e702ab3b912de4",
+      "scales": {
+        "aperture": 0.01273622,
+        "in": 0.013779528,
+        "join": 0.011732283,
+        "lanes": 0.009527559,
+        "lens": 0.014173228,
+        "logits": 0.012069291,
+        "return": 0.006732283
+      },
+      "input_range": 1.75,
+      "overall": {
+        "clipped_values": 9,
+        "count": 12,
+        "flips": 1,
+        "max_abs": 2.485672,
+        "mean_row_max": 0.324133
+      },
+      "cohorts": {
+        "common": {
+          "count": 8,
+          "flips": 0,
+          "max_abs": 0.027318,
+          "mean_row_max": 0.009866,
+          "clipped_values": 0,
+          "flip_wilson95": {
+            "point": 0.0,
+            "lo": 0.0,
+            "hi": 0.3244
+          }
+        },
+        "edge": {
+          "count": 4,
+          "flips": 1,
+          "max_abs": 2.485672,
+          "mean_row_max": 0.952668,
+          "clipped_values": 9,
+          "flip_wilson95": {
+            "point": 0.25,
+            "lo": 0.0456,
+            "hi": 0.6994
+          }
+        }
+      },
+      "rows": [
+        {
+          "id": "wire-01",
+          "cohort": "common",
+          "flipped": false,
+          "max_abs": 0.009877,
+          "float": [
+            0.63748,
+            0.71577
+          ],
+          "int8": [
+            0.627603,
+            0.724157
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-02",
+          "cohort": "common",
+          "flipped": false,
+          "max_abs": 0.003178,
+          "float": [
+            0.31698,
+            0.72562
+          ],
+          "int8": [
+            0.313802,
+            0.724157
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-03",
+          "cohort": "common",
+          "flipped": false,
+          "max_abs": 0.011781,
+          "float": [
+            0.7118,
+            0.3093
+          ],
+          "int8": [
+            0.700019,
+            0.301732
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-04",
+          "cohort": "common",
+          "flipped": false,
+          "max_abs": 0.006417,
+          "float": [
+            0.26662,
+            0.2229
+          ],
+          "int8": [
+            0.265524,
+            0.229317
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-05",
+          "cohort": "common",
+          "flipped": false,
+          "max_abs": 0.001087,
+          "float": [
+            0.2783,
+            0.3972
+          ],
+          "int8": [
+            0.277594,
+            0.398287
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-06",
+          "cohort": "common",
+          "flipped": false,
+          "max_abs": 0.011822,
+          "float": [
+            1.00536,
+            0.62785
+          ],
+          "int8": [
+            1.001751,
+            0.639672
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-07",
+          "cohort": "common",
+          "flipped": false,
+          "max_abs": 0.007447,
+          "float": [
+            0.65904,
+            0.12814
+          ],
+          "int8": [
+            0.663811,
+            0.120693
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-08",
+          "cohort": "common",
+          "flipped": false,
+          "max_abs": 0.027318,
+          "float": [
+            0.7758,
+            0.5158
+          ],
+          "int8": [
+            0.772435,
+            0.543118
+          ],
+          "clipped": {}
+        },
+        {
+          "id": "wire-09",
+          "cohort": "edge",
+          "flipped": false,
+          "max_abs": 1.048112,
+          "float": [
+            1.94124,
+            -0.1397
+          ],
+          "int8": [
+            0.893128,
+            -0.229317
+          ],
+          "clipped": {
+            "aperture": 1,
+            "lens": 1
+          }
+        },
+        {
+          "id": "wire-10",
+          "cohort": "edge",
+          "flipped": false,
+          "max_abs": 0.272564,
+          "float": [
+            1.3588,
+            -0.2182
+          ],
+          "int8": [
+            1.086236,
+            -0.265524
+          ],
+          "clipped": {
+            "lens": 1,
+            "return": 1
+          }
+        },
+        {
+          "id": "wire-11",
+          "cohort": "edge",
+          "flipped": false,
+          "max_abs": 2.485672,
+          "float": [
+            -0.07808,
+            3.5357
+          ],
+          "int8": [
+            -0.060346,
+            1.050028
+          ],
+          "clipped": {
+            "aperture": 1,
+            "in": 1,
+            "join": 1,
+            "lanes": 1,
+            "return": 1
+          }
+        },
+        {
+          "id": "wire-12",
+          "cohort": "edge",
+          "flipped": true,
+          "max_abs": 0.004325,
+          "float": [
+            0.224992,
+            0.232548
+          ],
+          "int8": [
+            0.229317,
+            0.229317
+          ],
+          "clipped": {}
+        }
+      ],
+      "qualify_min_rows_3": "rejected",
+      "qualify_min_rows_5": "rejected"
+    },
+    "probe_wire12_P100": {
+      "float_logits": [
+        0.224992,
+        0.23254800000000003
+      ],
+      "int8_logits": [
+        0.239259843,
+        0.239259843
+      ],
+      "margin_float": -0.007556,
+      "tensors": [
+        {
+          "key": "in",
+          "float": [
+            0.23,
+            0.27,
+            0.092
+          ],
+          "integers": [
+            10,
+            11,
+            4
+          ],
+          "clipped": 0
+        },
+        {
+          "key": "lens",
+          "float": [
+            0.1658,
+            -0.0616
+          ],
+          "integers": [
+            5,
+            -1
+          ],
+          "clipped": 0
+        },
+        {
+          "key": "aperture",
+          "float": [
+            0.1658,
+            0.0
+          ],
+          "integers": [
+            5,
+            0
+          ],
+          "clipped": 0
+        },
+        {
+          "key": "return",
+          "float": [
+            0.0424,
+            0.246
+          ],
+          "integers": [
+            3,
+            20
+          ],
+          "clipped": 0
+        },
+        {
+          "key": "join",
+          "float": [
+            0.2082,
+            0.246
+          ],
+          "integers": [
+            7,
+            8
+          ],
+          "clipped": 0
+        },
+        {
+          "key": "lanes",
+          "float": [
+            0.2082,
+            0.246,
+            0.0424,
+            0.246
+          ],
+          "integers": [
+            7,
+            8,
+            1,
+            8
+          ],
+          "clipped": 0
+        },
+        {
+          "key": "logits",
+          "float": [
+            0.224992,
+            0.232548
+          ],
+          "integers": [
+            8,
+            8
+          ],
+          "clipped": 0
+        }
+      ]
+    },
+    "probe_wire11_P85": {
+      "tensors": [
+        {
+          "key": "in",
+          "float": [
+            0.11,
+            0.8,
+            2.35
+          ],
+          "integers": [
+            8,
+            58,
+            127
+          ],
+          "clipped": 1,
+          "scale": 0.013779528
+        },
+        {
+          "key": "lens",
+          "float": [
+            -0.1935,
+            2.371
+          ],
+          "integers": [
+            -20,
+            117
+          ],
+          "clipped": 0,
+          "scale": 0.014173228
+        },
+        {
+          "key": "aperture",
+          "float": [
+            0.0,
+            2.371
+          ],
+          "integers": [
+            0,
+            127
+          ],
+          "clipped": 1,
+          "scale": 0.01273622
+        },
+        {
+          "key": "return",
+          "float": [
+            -0.269,
+            1.457
+          ],
+          "integers": [
+            -14,
+            127
+          ],
+          "clipped": 1,
+          "scale": 0.006732283
+        },
+        {
+          "key": "join",
+          "float": [
+            -0.269,
+            3.828
+          ],
+          "integers": [
+            -8,
+            127
+          ],
+          "clipped": 1,
+          "scale": 0.011732283
+        },
+        {
+          "key": "lanes",
+          "float": [
+            -0.269,
+            3.828,
+            -0.269,
+            1.457
+          ],
+          "integers": [
+            -10,
+            127,
+            -10,
+            90
+          ],
+          "clipped": 1,
+          "scale": 0.009527559
+        },
+        {
+          "key": "logits",
+          "float": [
+            -0.07808,
+            3.5357
+          ],
+          "integers": [
+            -5,
+            87
+          ],
+          "clipped": 0,
+          "scale": 0.012069291
+        }
+      ]
+    }
+  },
+  "track_B_synthetic": {
+    "holdout_rows_fixed": [
+      "h-01",
+      "h-02",
+      "h-03",
+      "h-04",
+      "h-05",
+      "h-06",
+      "h-07",
+      "h-08",
+      "h-09",
+      "h-10",
+      "h-11",
+      "h-12"
+    ],
+    "fit_rows": {
+      "common": 8,
+      "edge": 8
+    },
+    "plans": {
+      "shared_P100": {
+        "fit_id": "fit-bdc70f648c5a55141f11e52931c95e3f7e5cdd2b741e415a326af65706bbc7b9",
+        "plan_id": "plan-bf902914dd41b662d7417eb00d6bb1e8810c78914ffea12c146f4fb264789293",
+        "study_id": "study-b8be10b82d51aa42059e8fb919aaeef46d9da7db87787173fedb934a2d8272a2",
+        "scales": {
+          "aperture": 0.061023622,
+          "in": 0.039370079,
+          "join": 0.073543307,
+          "lanes": 0.073543307,
+          "lens": 0.069291339,
+          "logits": 0.06926378,
+          "return": 0.032519685
+        },
+        "overall": {
+          "clipped_values": 2,
+          "count": 12,
+          "flips": 0,
+          "max_abs": 0.10439,
+          "mean_row_max": 0.053163
+        },
+        "cohorts": {
+          "common": {
+            "count": 8,
+            "flips": 0,
+            "max_abs": 0.089314,
+            "mean_row_max": 0.048353,
+            "clipped_values": 0,
+            "flip_wilson95": {
+              "point": 0.0,
+              "lo": 0.0,
+              "hi": 0.3244
+            }
+          },
+          "edge": {
+            "count": 4,
+            "flips": 0,
+            "max_abs": 0.10439,
+            "mean_row_max": 0.062782,
+            "clipped_values": 2,
+            "flip_wilson95": {
+              "point": 0.0,
+              "lo": 0.0,
+              "hi": 0.4899
+            }
+          }
+        },
+        "rows": [
+          {
+            "id": "h-01",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.041254,
+            "float": [
+              0.5261,
+              0.7786
+            ],
+            "int8": [
+              0.484846,
+              0.761902
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-02",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.06619,
+            "float": [
+              0.2763,
+              0.6203
+            ],
+            "int8": [
+              0.277055,
+              0.55411
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-03",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.039298,
+            "float": [
+              0.8012,
+              0.33975
+            ],
+            "int8": [
+              0.761902,
+              0.346319
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-04",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.042239,
+            "float": [
+              0.30408,
+              0.26428
+            ],
+            "int8": [
+              0.346319,
+              0.277055
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-05",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.009054,
+            "float": [
+              0.2046,
+              0.4939
+            ],
+            "int8": [
+              0.207791,
+              0.484846
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-06",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.076335,
+            "float": [
+              0.9075,
+              0.6627
+            ],
+            "int8": [
+              0.831165,
+              0.623374
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-07",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.089314,
+            "float": [
+              0.57416,
+              0.1293
+            ],
+            "int8": [
+              0.484846,
+              0.138528
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-08",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.02314,
+            "float": [
+              0.6943,
+              0.57725
+            ],
+            "int8": [
+              0.692638,
+              0.55411
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-09",
+            "cohort": "edge",
+            "flipped": false,
+            "max_abs": 0.056726,
+            "float": [
+              4.7568,
+              -0.6801
+            ],
+            "int8": [
+              4.779201,
+              -0.623374
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-10",
+            "cohort": "edge",
+            "flipped": false,
+            "max_abs": 0.036764,
+            "float": [
+              4.6264,
+              0.0325
+            ],
+            "int8": [
+              4.640673,
+              0.069264
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-11",
+            "cohort": "edge",
+            "flipped": false,
+            "max_abs": 0.053249,
+            "float": [
+              2.8238,
+              3.7054
+            ],
+            "int8": [
+              2.770551,
+              3.740244
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-12",
+            "cohort": "edge",
+            "flipped": false,
+            "max_abs": 0.10439,
+            "float": [
+              3.1298,
+              8.138
+            ],
+            "int8": [
+              3.186134,
+              8.24239
+            ],
+            "clipped": {
+              "aperture": 1,
+              "return": 1
+            }
+          }
+        ],
+        "qualify_min_rows_3": "pass",
+        "qualify_min_rows_5": "insufficient"
+      },
+      "shared_P85": {
+        "fit_id": "fit-494bb10afb920fdfd088f24b116326a1089211e2978ea0898782cfa3399ae703",
+        "plan_id": "plan-c534556973db250934ea015cb1d8730b2a56c327e8cf95b7616c36e009e651c2",
+        "study_id": "study-b3cca4adce12870c94e8dd7cfd6372d8bdf28161c08252598301b8637452eb51",
+        "scales": {
+          "aperture": 0.047401575,
+          "in": 0.027559055,
+          "join": 0.041732283,
+          "lanes": 0.028779528,
+          "lens": 0.057598425,
+          "logits": 0.040604724,
+          "return": 0.018031496
+        },
+        "overall": {
+          "clipped_values": 11,
+          "count": 12,
+          "flips": 0,
+          "max_abs": 4.686598,
+          "mean_row_max": 0.641691
+        },
+        "cohorts": {
+          "common": {
+            "count": 8,
+            "flips": 0,
+            "max_abs": 0.074099,
+            "mean_row_max": 0.034913,
+            "clipped_values": 0,
+            "flip_wilson95": {
+              "point": 0.0,
+              "lo": 0.0,
+              "hi": 0.3244
+            }
+          },
+          "edge": {
+            "count": 4,
+            "flips": 0,
+            "max_abs": 4.686598,
+            "mean_row_max": 1.855248,
+            "clipped_values": 11,
+            "flip_wilson95": {
+              "point": 0.0,
+              "lo": 0.0,
+              "hi": 0.4899
+            }
+          }
+        },
+        "rows": [
+          {
+            "id": "h-01",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.074099,
+            "float": [
+              0.5261,
+              0.7786
+            ],
+            "int8": [
+              0.527861,
+              0.852699
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-02",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.029376,
+            "float": [
+              0.2763,
+              0.6203
+            ],
+            "int8": [
+              0.284233,
+              0.649676
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-03",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.02971,
+            "float": [
+              0.8012,
+              0.33975
+            ],
+            "int8": [
+              0.77149,
+              0.324838
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-04",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.020652,
+            "float": [
+              0.30408,
+              0.26428
+            ],
+            "int8": [
+              0.284233,
+              0.243628
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-05",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.042181,
+            "float": [
+              0.2046,
+              0.4939
+            ],
+            "int8": [
+              0.162419,
+              0.527861
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-06",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.026409,
+            "float": [
+              0.9075,
+              0.6627
+            ],
+            "int8": [
+              0.933909,
+              0.649676
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-07",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.007486,
+            "float": [
+              0.57416,
+              0.1293
+            ],
+            "int8": [
+              0.568466,
+              0.121814
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-08",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.049389,
+            "float": [
+              0.6943,
+              0.57725
+            ],
+            "int8": [
+              0.69028,
+              0.527861
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-09",
+            "cohort": "edge",
+            "flipped": false,
+            "max_abs": 1.75205,
+            "float": [
+              4.7568,
+              -0.6801
+            ],
+            "int8": [
+              3.00475,
+              -0.893304
+            ],
+            "clipped": {
+              "aperture": 1,
+              "in": 1,
+              "lanes": 1
+            }
+          },
+          {
+            "id": "h-10",
+            "cohort": "edge",
+            "flipped": false,
+            "max_abs": 0.93137,
+            "float": [
+              4.6264,
+              0.0325
+            ],
+            "int8": [
+              3.69503,
+              -0.203024
+            ],
+            "clipped": {
+              "in": 1
+            }
+          },
+          {
+            "id": "h-11",
+            "cohort": "edge",
+            "flipped": false,
+            "max_abs": 0.050975,
+            "float": [
+              2.8238,
+              3.7054
+            ],
+            "int8": [
+              2.842331,
+              3.654425
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-12",
+            "cohort": "edge",
+            "flipped": false,
+            "max_abs": 4.686598,
+            "float": [
+              3.1298,
+              8.138
+            ],
+            "int8": [
+              3.248378,
+              3.451402
+            ],
+            "clipped": {
+              "aperture": 1,
+              "in": 1,
+              "join": 1,
+              "lanes": 2,
+              "lens": 1,
+              "return": 1
+            }
+          }
+        ],
+        "qualify_min_rows_3": "rejected",
+        "qualify_min_rows_5": "rejected"
+      },
+      "common_only_P100": {
+        "fit_id": "fit-2e0e75ec71a064bfcac90d8016288e2ca88d19582436c58bc7bdcd4e4a381875",
+        "plan_id": "plan-49af003c2bb7374ca8cd976333330fa1814b53d22f8d1e908d2bffe135f09ab5",
+        "study_id": "study-b6103c2f414875c2afee278cddaed9ae6fbdd98ac9e7aecc4860cd1ea7dff5dc",
+        "scales": {
+          "aperture": 0.008425197,
+          "in": 0.009448819,
+          "join": 0.012834646,
+          "lanes": 0.012834646,
+          "lens": 0.008425197,
+          "logits": 0.011922047,
+          "return": 0.005275591
+        },
+        "overall": {
+          "clipped_values": 22,
+          "count": 12,
+          "flips": 0,
+          "max_abs": 6.647744,
+          "mean_row_max": 1.423573
+        },
+        "cohorts": {
+          "common": {
+            "count": 8,
+            "flips": 0,
+            "max_abs": 0.014345,
+            "mean_row_max": 0.008095,
+            "clipped_values": 0,
+            "flip_wilson95": {
+              "point": 0.0,
+              "lo": 0.0,
+              "hi": 0.3244
+            }
+          },
+          "edge": {
+            "count": 4,
+            "flips": 0,
+            "max_abs": 6.647744,
+            "mean_row_max": 4.254529,
+            "clipped_values": 22,
+            "flip_wilson95": {
+              "point": 0.0,
+              "lo": 0.0,
+              "hi": 0.4899
+            }
+          }
+        },
+        "rows": [
+          {
+            "id": "h-01",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.003667,
+            "float": [
+              0.5261,
+              0.7786
+            ],
+            "int8": [
+              0.52457,
+              0.774933
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-02",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.011569,
+            "float": [
+              0.2763,
+              0.6203
+            ],
+            "int8": [
+              0.274207,
+              0.631869
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-03",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.014345,
+            "float": [
+              0.8012,
+              0.33975
+            ],
+            "int8": [
+              0.786855,
+              0.345739
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-04",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.006029,
+            "float": [
+              0.30408,
+              0.26428
+            ],
+            "int8": [
+              0.298051,
+              0.262285
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-05",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.005096,
+            "float": [
+              0.2046,
+              0.4939
+            ],
+            "int8": [
+              0.202675,
+              0.488804
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-06",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.004935,
+            "float": [
+              0.9075,
+              0.6627
+            ],
+            "int8": [
+              0.906076,
+              0.667635
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-07",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.01002,
+            "float": [
+              0.57416,
+              0.1293
+            ],
+            "int8": [
+              0.58418,
+              0.131143
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-08",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.009101,
+            "float": [
+              0.6943,
+              0.57725
+            ],
+            "int8": [
+              0.703401,
+              0.58418
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-09",
+            "cohort": "edge",
+            "flipped": false,
+            "max_abs": 4.554125,
+            "float": [
+              4.7568,
+              -0.6801
+            ],
+            "int8": [
+              0.202675,
+              -0.46496
+            ],
+            "clipped": {
+              "in": 3,
+              "lens": 1,
+              "return": 1
+            }
+          },
+          {
+            "id": "h-10",
+            "cohort": "edge",
+            "flipped": false,
+            "max_abs": 3.469961,
+            "float": [
+              4.6264,
+              0.0325
+            ],
+            "int8": [
+              1.156439,
+              0.166909
+            ],
+            "clipped": {
+              "in": 2,
+              "lens": 1
+            }
+          },
+          {
+            "id": "h-11",
+            "cohort": "edge",
+            "flipped": false,
+            "max_abs": 2.346287,
+            "float": [
+              2.8238,
+              3.7054
+            ],
+            "int8": [
+              0.941842,
+              1.359113
+            ],
+            "clipped": {
+              "in": 3,
+              "lens": 1,
+              "return": 2
+            }
+          },
+          {
+            "id": "h-12",
+            "cohort": "edge",
+            "flipped": false,
+            "max_abs": 6.647744,
+            "float": [
+              3.1298,
+              8.138
+            ],
+            "int8": [
+              0.321895,
+              1.490256
+            ],
+            "clipped": {
+              "in": 3,
+              "join": 1,
+              "lens": 2,
+              "return": 2
+            }
+          }
+        ],
+        "qualify_min_rows_3": "rejected",
+        "qualify_min_rows_5": "rejected"
+      },
+      "edge_only_P100": {
+        "fit_id": "fit-35c98a57c6d855dd4ddfc36305af8b575b83f94ec91272f178c9be4fe8bd64f7",
+        "plan_id": "plan-039916b9ed011f877981fe620979adf30c9f70554745a260a6e4de249b81ce20",
+        "study_id": "study-ce72c991ec92b853ea411e2df01d46cef86ba3aefc2358d132a5d576773004ba",
+        "scales": {
+          "aperture": 0.061023622,
+          "in": 0.039370079,
+          "join": 0.073543307,
+          "lanes": 0.073543307,
+          "lens": 0.069291339,
+          "logits": 0.06926378,
+          "return": 0.032519685
+        },
+        "overall": {
+          "clipped_values": 2,
+          "count": 12,
+          "flips": 0,
+          "max_abs": 0.10439,
+          "mean_row_max": 0.053163
+        },
+        "cohorts": {
+          "common": {
+            "count": 8,
+            "flips": 0,
+            "max_abs": 0.089314,
+            "mean_row_max": 0.048353,
+            "clipped_values": 0,
+            "flip_wilson95": {
+              "point": 0.0,
+              "lo": 0.0,
+              "hi": 0.3244
+            }
+          },
+          "edge": {
+            "count": 4,
+            "flips": 0,
+            "max_abs": 0.10439,
+            "mean_row_max": 0.062782,
+            "clipped_values": 2,
+            "flip_wilson95": {
+              "point": 0.0,
+              "lo": 0.0,
+              "hi": 0.4899
+            }
+          }
+        },
+        "rows": [
+          {
+            "id": "h-01",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.041254,
+            "float": [
+              0.5261,
+              0.7786
+            ],
+            "int8": [
+              0.484846,
+              0.761902
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-02",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.06619,
+            "float": [
+              0.2763,
+              0.6203
+            ],
+            "int8": [
+              0.277055,
+              0.55411
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-03",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.039298,
+            "float": [
+              0.8012,
+              0.33975
+            ],
+            "int8": [
+              0.761902,
+              0.346319
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-04",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.042239,
+            "float": [
+              0.30408,
+              0.26428
+            ],
+            "int8": [
+              0.346319,
+              0.277055
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-05",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.009054,
+            "float": [
+              0.2046,
+              0.4939
+            ],
+            "int8": [
+              0.207791,
+              0.484846
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-06",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.076335,
+            "float": [
+              0.9075,
+              0.6627
+            ],
+            "int8": [
+              0.831165,
+              0.623374
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-07",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.089314,
+            "float": [
+              0.57416,
+              0.1293
+            ],
+            "int8": [
+              0.484846,
+              0.138528
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-08",
+            "cohort": "common",
+            "flipped": false,
+            "max_abs": 0.02314,
+            "float": [
+              0.6943,
+              0.57725
+            ],
+            "int8": [
+              0.692638,
+              0.55411
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-09",
+            "cohort": "edge",
+            "flipped": false,
+            "max_abs": 0.056726,
+            "float": [
+              4.7568,
+              -0.6801
+            ],
+            "int8": [
+              4.779201,
+              -0.623374
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-10",
+            "cohort": "edge",
+            "flipped": false,
+            "max_abs": 0.036764,
+            "float": [
+              4.6264,
+              0.0325
+            ],
+            "int8": [
+              4.640673,
+              0.069264
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-11",
+            "cohort": "edge",
+            "flipped": false,
+            "max_abs": 0.053249,
+            "float": [
+              2.8238,
+              3.7054
+            ],
+            "int8": [
+              2.770551,
+              3.740244
+            ],
+            "clipped": {}
+          },
+          {
+            "id": "h-12",
+            "cohort": "edge",
+            "flipped": false,
+            "max_abs": 0.10439,
+            "float": [
+              3.1298,
+              8.138
+            ],
+            "int8": [
+              3.186134,
+              8.24239
+            ],
+            "clipped": {
+              "aperture": 1,
+              "return": 1
+            }
+          }
+        ],
+        "qualify_min_rows_3": "pass",
+        "qualify_min_rows_5": "insufficient"
+      }
+    },
+    "edge_P100_scales_equal_shared_P100": true,
+    "probe_h12_shared_P85": {
+      "tensors": [
+        {
+          "key": "in",
+          "float": [
+            2.9,
+            -3.0,
+            4.0
+          ],
+          "integers": [
+            105,
+            -109,
+            127
+          ],
+          "clipped": 1,
+          "scale": 0.027559055
+        },
+        {
+          "key": "lens",
+          "float": [
+            7.76,
+            6.53
+          ],
+          "integers": [
+            127,
+            103
+          ],
+          "clipped": 1,
+          "scale": 0.057598425
+        },
+        {
+          "key": "aperture",
+          "float": [
+            7.76,
+            6.53
+          ],
+          "integers": [
+            127,
+            125
+          ],
+          "clipped": 1,
+          "scale": 0.047401575
+        },
+        {
+          "key": "return",
+          "float": [
+            -4.16,
+            2.08
+          ],
+          "integers": [
+            -127,
+            101
+          ],
+          "clipped": 1,
+          "scale": 0.018031496
+        },
+        {
+          "key": "join",
+          "float": [
+            3.6,
+            8.61
+          ],
+          "integers": [
+            89,
+            127
+          ],
+          "clipped": 1,
+          "scale": 0.041732283
+        },
+        {
+          "key": "lanes",
+          "float": [
+            3.6,
+            8.61,
+            -4.16,
+            2.08
+          ],
+          "integers": [
+            127,
+            127,
+            -80,
+            63
+          ],
+          "clipped": 2,
+          "scale": 0.028779528
+        },
+        {
+          "key": "logits",
+          "float": [
+            3.1298,
+            8.138
+          ],
+          "integers": [
+            80,
+            85
+          ],
+          "clipped": 0,
+          "scale": 0.040604724
+        }
+      ]
+    },
+    "probe_h09_common_only": {
+      "tensors": [
+        {
+          "key": "in",
+          "float": [
+            3.8,
+            -2.7,
+            -2.9
+          ],
+          "integers": [
+            127,
+            -127,
+            -127
+          ],
+          "clipped": 3,
+          "scale": 0.009448819
+        },
+        {
+          "key": "lens",
+          "float": [
+            7.685,
+            -1.81
+          ],
+          "integers": [
+            127,
+            -92
+          ],
+          "clipped": 1,
+          "scale": 0.008425197
+        },
+        {
+          "key": "aperture",
+          "float": [
+            7.685,
+            0.0
+          ],
+          "integers": [
+            127,
+            0
+          ],
+          "clipped": 0,
+          "scale": 0.008425197
+        },
+        {
+          "key": "return",
+          "float": [
+            -2.27,
+            -1.13
+          ],
+          "integers": [
+            -127,
+            -95
+          ],
+          "clipped": 1,
+          "scale": 0.005275591
+        },
+        {
+          "key": "join",
+          "float": [
+            5.415,
+            -1.13
+          ],
+          "integers": [
+            31,
+            -39
+          ],
+          "clipped": 0,
+          "scale": 0.012834646
+        },
+        {
+          "key": "lanes",
+          "float": [
+            5.415,
+            -1.13,
+            -2.27,
+            -1.13
+          ],
+          "integers": [
+            31,
+            -39,
+            -52,
+            -39
+          ],
+          "clipped": 0,
+          "scale": 0.012834646
+        },
+        {
+          "key": "logits",
+          "float": [
+            4.7568,
+            -0.6801
+          ],
+          "integers": [
+            17,
+            -39
+          ],
+          "clipped": 0,
+          "scale": 0.011922047
+        }
+      ],
+      "sample_max_abs": 4.554125
+    }
+  }
+}
