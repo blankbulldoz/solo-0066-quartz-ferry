@@ -12,7 +12,7 @@
   <header class="topbar">
     <a class="brand" href="/" aria-label="晶渡首页"><span class="mark" aria-hidden="true"></span><span>晶渡 <small>QUARTZ FERRY</small></span></a>
     <div class="service"><span></span> CPU 推理验收台</div>
-    <button id="demo" class="neutral">运行合成演练</button>
+    <button id="demo-branch" class="neutral">运行支路演练</button><button id="demo" class="neutral">运行合成演练</button>
   </header>
   <main>
     <div class="lead">
@@ -53,6 +53,7 @@
         <h3>群体结果</h3><div id="cohorts" class="table-area"></div>
         <h3>逐样本证据</h3><div id="rows" class="table-area"></div>
         <h3>逐张量探针</h3><div id="probe-detail" class="table-area"><p class="empty">选择试验中的一条样本，查看量化前后的张量。</p></div>
+        <h3>干预对照</h3><div id="intervention-detail" class="table-area"><p class="empty">选择样本与切入点后，对比原计划、单侧替换和两侧替换。</p></div>
       </div>
       <aside class="panel controls">
         <h2>配置对照</h2>
@@ -62,6 +63,15 @@
         <label>已保存试验<select id="study-record"></select></label>
         <label>探针样本<select id="row"></select></label>
         <button id="probe" class="neutral">检查张量</button>
+        <details open><summary>干预切入点</summary>
+          <label>汇合点<select id="cut-junction"></select></label>
+          <label>左侧张量<input id="cut-left" maxlength="40" placeholder="左侧上游张量"></label>
+          <label>右侧张量<input id="cut-right" maxlength="40" placeholder="右侧上游张量"></label>
+          <button id="add-cut" class="neutral">加入切入点</button>
+          <label>切入点对（最多 16 对）<textarea id="cut-list" rows="5" spellcheck="false" placeholder='[{"junction":"join","left":"aperture","right":"return"}]'></textarea></label>
+          <button id="intervene" class="primary">运行干预对照</button>
+          <p id="cut-hint" class="empty"></p>
+        </details>
         <details open><summary>验收门槛</summary><label>总体和分群门槛 JSON<textarea id="policy" rows="11" spellcheck="false"></textarea></label>
           <button id="qualify" class="neutral">签发验收结论</button>
         </details>

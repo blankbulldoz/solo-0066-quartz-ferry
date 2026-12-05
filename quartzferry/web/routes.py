@@ -8,9 +8,13 @@ PREFIX = '/qf/v1/'
 
 def read(service, parts):
     first, *tail = parts
-    if first == 'demo' and not tail:
-        from examples.payloads import demo
-        return demo()
+    if first == 'demo':
+        if not tail:
+            from examples.payloads import demo
+            return demo()
+        if tail == ['branch']:
+            from examples.branch import branch
+            return branch()
     if first == 'berths':
         if not tail:
             return service.revisions.names()
@@ -29,7 +33,7 @@ def read(service, parts):
 def write(service, parts, body):
     routes = {'graph': service.graph, 'corpus': service.corpus, 'fit': service.fit, 'plan': service.plan,
               'study': service.study, 'qualify': service.qualify, 'activate': service.activate,
-              'restore': service.restore, 'score': service.score}
+              'restore': service.restore, 'score': service.score, 'intervene': service.intervene}
     if len(parts) == 1 and parts[0] in routes:
         return routes[parts[0]](body)
     raise Rejected('路径不存在', 404)

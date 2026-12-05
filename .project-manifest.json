@@ -66,6 +66,14 @@
       ]
     },
     {
+      "id": "intervene",
+      "name": "干预对照",
+      "responsibility": "汇合点切入点、双路与联合重算、波及与复用清单",
+      "paths": [
+        "quartzferry/study/intervene.py"
+      ]
+    },
+    {
       "id": "release",
       "name": "发布通道",
       "responsibility": "版本、兼容签名、恢复和定版推理",
@@ -240,6 +248,27 @@
         "GET /qf/v1/study/{id}/probe/{row}",
         "探针使用原图和原计划的同一输入",
         "七个张量与旧试验一致"
+      ]
+    },
+    {
+      "id": "intervene",
+      "name": "干预对照",
+      "entry": "POST /qf/v1/intervene",
+      "success": "四行分别给出单侧可恢复、联合干预、汇合抵消与稳定对照",
+      "failure": "拒绝祖先关系、非 Add 汇合点、重复切入点",
+      "module_ids": [
+        "transport",
+        "orchestration",
+        "precision",
+        "graph",
+        "study",
+        "store"
+      ],
+      "verification": "python3 -m examples.walk intervene",
+      "steps": [
+        "POST /qf/v1/intervene",
+        "固定计划下按依赖重算受影响张量并复用公共前缀",
+        "四行分别给出单侧可恢复、联合干预、汇合抵消与稳定对照"
       ]
     },
     {

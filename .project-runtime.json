@@ -40,6 +40,10 @@
       "command": "python3 -m examples.walk probe"
     },
     {
+      "workflow_id": "intervene",
+      "command": "python3 -m examples.walk intervene"
+    },
+    {
       "workflow_id": "qualify",
       "command": "python3 -m examples.walk qualify"
     },

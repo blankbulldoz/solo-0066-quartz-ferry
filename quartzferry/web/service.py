@@ -6,7 +6,7 @@ from quartzferry.graph import model
 from quartzferry.precision import fit, plan
 from quartzferry.storage.database import Database
 from quartzferry.storage.objects import Objects
-from quartzferry.study import policy, probe, report
+from quartzferry.study import intervene, policy, probe, report
 
 
 class Service:
@@ -37,12 +37,24 @@ class Service:
 
     def study(self, body):
         plan_id, holdout_id = body.get('plan'), body.get('holdout')
+        return self.objects.put('study', self.witness(plan_id, holdout_id))
+
+    def intervene(self, body):
+        study_id = body.get('study')
+        study = self.objects.get('study', study_id)
+        compiled = self.objects.get('plan', study['plan'])
+        graph = self.objects.get('graph', compiled['graph'])
+        holdout = self.objects.get('corpus', study['holdout'])
+        witness = intervene.report(graph, compiled, holdout, body.get('row'), body.get('cuts'))
+        return {**witness, 'study': study_id, 'plan': study['plan'], 'holdout': study['holdout']}
+
+    def witness(self, plan_id, holdout_id):
         compiled = self.objects.get('plan', plan_id)
         graph = self.objects.get('graph', compiled['graph'])
         ranges = self.objects.get('fit', compiled['fit'])
         fit_corpus = self.objects.get('corpus', ranges['corpus'])
         holdout = self.objects.get('corpus', holdout_id)
-        return self.objects.put('study', report.build(graph, compiled, fit_corpus, holdout, plan_id, holdout_id))
+        return report.build(graph, compiled, fit_corpus, holdout, plan_id, holdout_id)
 
     def probe(self, study_id, row_id):
         study = self.objects.get('study', study_id)

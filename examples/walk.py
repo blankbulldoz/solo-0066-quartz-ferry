@@ -35,6 +35,9 @@ class Trip:
         return self.send('activate', {'name': 'amber-cpu', 'expected_revision': revision,
                                       'qualification': self.qualified(percentile)['id']})
 
+    def features(self):
+        return self.payload['features']
+
     def score(self):
         return self.send('score', {'name': 'amber-cpu', 'features': self.payload['features']})
 
@@ -113,6 +116,70 @@ def probe(trip):
     return '重放 7 个张量，输出匹配冻结试验'
 
 
+BRANCH = {'cut': {'junction': 'join', 'left': 'left', 'right': 'right'}}
+
+
+def branch_study(trip):
+    fixture = trip.send('demo/branch')
+    graph = trip.send('graph', fixture['graph'])['id']
+    fit_id = trip.send('fit', {'graph': graph, 'corpus': trip.send('corpus', fixture['fit'])['id']})['id']
+    plan_id = trip.send('plan', {'graph': graph, 'fit': fit_id})['id']
+    return trip.send('study', {'plan': plan_id, 'holdout': trip.send('corpus', fixture['holdout'])['id']})
+
+
+def intervene(trip):
+    study = branch_study(trip)
+    cut = BRANCH['cut']
+    witness = {
+        'branch-01': 'right_only', 'branch-02': 'joint_required',
+        'branch-03': 'compensating', 'branch-04': 'stable',
+    }
+    verdicts = {}
+    for row_id, expected in witness.items():
+        report = trip.send('intervene', {'study': study['id'], 'row': row_id, 'cuts': [cut]})
+        detail = report['cuts'][0]
+        need(detail['classification']['verdict'] == expected,
+             f'{row_id} 应为 {expected}，实际 {detail["classification"]["verdict"]}')
+        verdicts[row_id] = detail
+    right = verdicts['branch-01']['classification']
+    need(right['original'] != right['reference'] and right['left'] != right['reference']
+         and right['right'] == right['reference'] and right['joint'] == right['reference'],
+         'branch-01 的右侧单独干预应恢复参考类别')
+    need(verdicts['branch-01']['probe_errors']['larger_side'] == 'left',
+         'branch-01 的探针更大误差应在左侧而恢复来自右侧')
+    need(verdicts['branch-01']['accounting']['left']['other_consumers'] == ['tag'],
+         '左侧替换应披露 tag 分支外消费')
+    need(verdicts['branch-01']['accounting']['right']['other_consumers'] == [],
+         '右侧替换不应产生额外分支外消费')
+    need({'tag', 'join', 'mix', 'logits'} <= set(verdicts['branch-01']['accounting']['joint']['downstream_changed']),
+         '联合干预应按依赖重算 tag、汇合与输出，不能借用旧缓存')
+    joint = verdicts['branch-02']
+    need(joint['classification']['left'] != joint['classification']['reference']
+         and joint['classification']['right'] != joint['classification']['reference']
+         and joint['classification']['joint'] == joint['classification']['reference'],
+         'branch-02 需要两侧联合干预')
+    need(not joint['effects']['additive_matches_joint'], 'branch-02 的单侧效应相加不应等于联合作用')
+    comp = verdicts['branch-03']
+    need(comp['classification']['original'] == comp['classification']['reference']
+         and comp['classification']['left'] != comp['classification']['reference']
+         and comp['classification']['right'] != comp['classification']['reference']
+         and comp['classification']['joint'] == comp['classification']['reference'],
+         'branch-03 应显示两侧在汇合处抵消')
+    need(comp['routes']['joint']['junction']['max_abs'] < comp['routes']['original']['junction']['max_abs'],
+         'branch-03 的联合汇合误差应低于原路线')
+    trip.send('intervene', {'study': study['id'], 'row': 'branch-01',
+                            'cuts': [{'junction': 'join', 'left': 'trim', 'right': 'right'}]}, status=422)
+    trip.send('intervene', {'study': study['id'], 'row': 'branch-01',
+                            'cuts': [{'junction': 'join', 'left': 'in', 'right': 'right'}]}, status=422)
+    trip.send('intervene', {'study': study['id'], 'row': 'branch-01',
+                            'cuts': [{'junction': 'mix', 'left': 'left', 'right': 'tag'}]}, status=422)
+    trip.send('intervene', {'study': study['id'], 'row': 'branch-01',
+                            'cuts': [cut, cut]}, status=422)
+    trip.send('intervene', {'study': study['id'], 'row': 'branch-99', 'cuts': [cut]}, status=404)
+    return ('四行分别给出右侧单侧可恢复、需联合干预、汇合抵消与稳定对照；'
+            '祖先关系、非 Add 汇合点、重复切入点和未知样本均被拒绝')
+
+
 def qualify(trip):
     good = trip.qualified()
     need(good['status'] == 'pass', f"样例应通过：{good['findings']}")
@@ -173,8 +240,8 @@ def restart():
 
 
 WORKFLOWS = {name: fn for name, fn in [('orient',orient), ('graph',graph), ('corpus',corpus), ('fit',fit),
-    ('compile',compile_graph), ('compare',compare), ('probe',probe), ('qualify',qualify),
-    ('activate',activate), ('score',score), ('restore',restore), ('restart',restart)]}
+    ('compile',compile_graph), ('compare',compare), ('probe',probe), ('intervene',intervene),
+    ('qualify',qualify), ('activate',activate), ('score',score), ('restore',restore), ('restart',restart)]}
 
 
 def main():

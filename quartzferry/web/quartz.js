@@ -77,6 +77,15 @@ async function showGraph() {
   el('graph-title').textContent = graph.title;
   diagram(el('topology'), graph);
   el('plan-state').textContent = selected ? `图 ${short(selected)}` : '示例预览';
+  const junctions = graph.nodes.filter(node => node.op === 'add');
+  const field = el('cut-junction');
+  const previous = field.value;
+  field.replaceChildren(...junctions.map(node => {
+    const option = item('option', node.key);
+    option.value = node.key;
+    return option;
+  }));
+  if (junctions.some(node => node.key === previous)) field.value = previous;
 }
 
 async function showFit() {
@@ -112,6 +121,7 @@ async function showStudy() {
   table(el('rows'), ['样本','群体','浮点类别','INT8 类别','最大误差'], rows);
   select('row', study?.rows ?? [], row => row.id);
   table(el('probe-detail'), [], [], '选择试验中的一条样本，查看量化前后的张量。');
+  table(el('intervention-detail'), [], [], '选择样本与切入点后，对比原计划、单侧替换和两侧替换。');
 }
 
 async function showProbe() {
@@ -119,6 +129,74 @@ async function showProbe() {
   const probe = await api(`study/${value('study-record')}/probe/${encodeURIComponent(value('row'))}`);
   table(el('probe-detail'), ['张量','浮点','INT8 整数','解量化','尺度','裁剪'],
     probe.tensors.map(t => [t.key,t.float,t.integers,t.values,t.scale,t.clipped]));
+}
+
+function cuts() {
+  let parsed;
+  try {
+    parsed = JSON.parse(value('cut-list'));
+  } catch (error) {
+    throw new Error('切入点不是合法 JSON');
+  }
+  if (!Array.isArray(parsed)) throw new Error('切入点须为数组');
+  return parsed;
+}
+
+function addCut() {
+  const cut = {junction:value('cut-junction'), left:value('cut-left'), right:value('cut-right')};
+  if (!cut.junction || !cut.left || !cut.right) throw new Error('请填写汇合点及两侧上游张量');
+  const list = cuts();
+  if (list.length >= 16) throw new Error('一次探查最多提交 16 对切入点');
+  list.push(cut);
+  el('cut-list').value = JSON.stringify(list);
+  el('cut-hint').textContent = `已排队 ${list.length} 对切入点`;
+}
+
+const routeNames = {original:'原计划', left:'仅左', right:'仅右', joint:'联合'};
+
+async function showIntervention() {
+  if (!value('study-record') || !value('row')) throw new Error('请先选择试验和一条探针样本');
+  const list = cuts();
+  if (!list.length) throw new Error('请先加入至少一对切入点');
+  const report = await api('intervene', {study:value('study-record'), row:value('row'), cuts:list});
+  el('cut-hint').textContent = `${report.sample.flipped ? '翻转样本' : '未翻转样本'} · 参考 ${report.sample.reference_class} · 原计划 ${report.sample.original_class}`;
+  const summary = report.cuts.map(cut => [cut.junction, `${cut.left} / ${cut.right}`,
+    cut.classification.reference, cut.classification.original, cut.classification.left,
+    cut.classification.right, cut.classification.joint, cut.classification.label]);
+  table(el('intervention-detail'),
+    ['汇合点','上游','参考','原计划','仅左','仅右','联合','结论'], summary);
+  const extras = [];
+  for (const cut of report.cuts) {
+    const ranking = cut.probe_errors.probe_ranking_misleads
+      ? '只看探针排行榜会选错支路'
+      : cut.probe_errors.recovering_sides.length ? '探针排行榜方向与恢复侧一致' : '单侧都不能恢复，探针排行榜不足以定论';
+    extras.push(`探针最大误差：左 ${display(cut.probe_errors.left)}，右 ${display(cut.probe_errors.right)}，更大侧为 ${cut.probe_errors.larger_side}（${ranking}）；单侧效应相加得 ${cut.effects.additive_class}${cut.effects.additive_matches_joint ? '（与联合一致）' : '（与联合不一致，不能相加）'}`);
+  }
+  const hint = item('p', '', 'empty');
+  hint.textContent = extras.join(' ｜ ');
+  el('intervention-detail').append(hint);
+  const detail = item('details', '', '');
+  detail.append(item('summary', '各路 logits 与汇合增量'));
+  const routesArea = item('div', '', 'table-area');
+  table(routesArea, ['汇合点','路线','类别','logits 增量','汇合增量'],
+    report.cuts.flatMap(cut => ['original','left','right','joint'].map(route => [
+      cut.junction, routeNames[route], cut.routes[route].class,
+      route === 'original' ? '—' : display(cut.effects[route]),
+      route === 'original' ? '—' : display(cut.effects.junction[route]),
+    ]).concat([['additive','单侧相加',cut.effects.additive_class,display(cut.effects.additive),'—']])));
+  detail.append(routesArea);
+  detail.append(item('summary', '干预波及与复用'));
+  const reuseArea = item('div', '', 'table-area');
+  table(reuseArea, ['汇合点','侧','替换','额外消费者','下游变化','复用前缀','重算'],
+    report.cuts.flatMap(cut => ['left','right','joint'].map(side => {
+      const entry = cut.accounting[side];
+      const replaced = Array.isArray(entry.replaced) ? entry.replaced.join('、') : entry.replaced;
+      return [cut.junction, routeNames[side], replaced, entry.other_consumers.join('、') || '—',
+        entry.downstream_changed.join('、') || '—', entry.reused.join('、') || '—',
+        entry.recomputed.join('、') || '—'];
+    })));
+  detail.append(reuseArea);
+  el('intervention-detail').append(detail);
 }
 
 async function showQualification() {
@@ -181,6 +259,8 @@ on('study', async () => {
   await refresh({study:result.id});
 }, '留出对照已保存');
 on('probe', showProbe, '已展开逐张量证据');
+on('add-cut', async () => { addCut(); }, '切入点已加入队列');
+on('intervene', showIntervention, '干预对照已完成');
 on('qualify', async () => {
   const result = await api('qualify', {...json('policy'), study:value('study-record')});
   await refresh({qualify:result.id});
@@ -199,6 +279,24 @@ on('score', async () => {
   const reply = await api('score', {name:value('berth'), features:json('features')});
   table(el('result'), ['版本','计划','类别','logits','输出裁剪'], [[reply.revision, short(reply.plan), reply.class, reply.logits, reply.clipped]]);
 }, '推理已完成');
+
+on('demo-branch', async () => {
+  const fixture = await api('demo/branch');
+  const graph = await api('graph', fixture.graph);
+  const fitCorpus = await api('corpus', fixture.fit);
+  const holdout = await api('corpus', fixture.holdout);
+  const fit = await api('fit', {graph:graph.id, corpus:fitCorpus.id});
+  const plan = await api('plan', {graph:graph.id, fit:fit.id});
+  const study = await api('study', {plan:plan.id, holdout:holdout.id});
+  await refresh({graph:graph.id, fitCorpus:fitCorpus.id, holdout:holdout.id, fit:fit.id, plan:plan.id, study:study.id});
+  el('cut-junction').value = fixture.cut.junction;
+  el('cut-left').value = fixture.cut.left;
+  el('cut-right').value = fixture.cut.right;
+  el('cut-list').value = JSON.stringify([fixture.cut]);
+  el('row').value = fixture.witness.right_only;
+  showTab('compare');
+  message(`支路演练已生成 ${study.overall.count} 行；已预填 join 切入点，可运行干预对照`);
+});
 
 on('demo', async () => {
   const graph = await api('graph', preview.graph);

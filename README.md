@@ -14,6 +14,8 @@ python3 -m quartzferry
 
 首次使用可点「运行合成演练」。它登记琥珀残差图和两份互不重叠的语料，拟合 P100 尺度、编译计划、跑留出对照并签发资格。展开一条样本检查逐张量数值，再到「通道发布」中查看资格、读取版本、激活和试跑。恢复操作填写当前版本并从通道历史中选择目标版本；每次恢复会新增一条记录。重新打开页面后可以从各下拉字段读取已保存的图、尺度、试验或资格。
 
+需要定位翻转来自哪条残差支路时，在「对照与探针」里选好样本，指定一个 Add 汇合点和它左右两条边上各一个张量，运行「干预对照」。报告给出原计划、仅替换左、仅替换右与两侧同时替换四条路线的 logits、类别和汇合张量增量，并列出被替换张量的其他下游是否变化、哪些公共前缀被复用。一次可排队最多 16 对切入点；有祖先关系、跨越汇合边界或汇合点不是 Add 时请求被拒绝。
+
 ## JSON 接口
 
 所有 JSON 操作从 `/qf/v1/` 进入；POST 使用 `Content-Type: application/json`。`GET demo` 给出可直接使用的 `graph`、`fit`、`holdout`、`policy` 和 `features`。也可用 `examples.payloads.demo()` 取得同一组原始输入。图节点按拓扑排列，`in` 是保留输入名，`output` 指最后节点。语料行需给出 `id`、`cohort`、`features`；fit 与 holdout 在完整向量值上保持独立。
@@ -25,6 +27,8 @@ python3 -m quartzferry
 | `POST plan` | `graph`, `fit`，返回逐张量尺度和执行指令 |
 | `POST study` | `plan`, `holdout`，返回总体、群体和每行配对证据 |
 | `GET study/{id}/probe/{row}` | 从冻结试验重开样本对应的浮点和整数张量 |
+| `POST intervene` | `study`, `row`, `cuts`（1–16 对 `junction`、`left`、`right`），返回四路 logits、类别、汇合增量、波及与复用清单 |
+| `GET demo/branch` | 共享前缀的两分支图及独立标定/留出样本，含可提交的切入点 |
 | `POST qualify` | `study`, `overall` 和可选的 `cohorts`，各门槛有 `max_abs`, `flip_fraction`, `min_rows` |
 | `GET graph`, `corpus`, `fit`, `plan`, `study`, `qualification` | 读取各类最近登记对象，路径附加 `/{id}` 可读完整对象 |
 | `GET berths`, `GET berths/{name}` | 通道目录、指定通道历史 |
