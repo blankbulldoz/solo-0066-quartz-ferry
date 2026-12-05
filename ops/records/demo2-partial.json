@@ -1,0 +1,377 @@
+{
+  "audit": {
+    "append_only": true,
+    "every_request_matches_shared_db": true,
+    "findings": [
+      {
+        "at": "2026-12-05T13:34:32.188+00:00",
+        "group": "blue",
+        "hold_s": 0.0,
+        "match": true,
+        "path": "/qf/v1/score",
+        "port": 8701,
+        "response_plan": "plan-bcc3b9650a66047a2b26dd91ec84a385e397a7bf64a28474a860aa78d68a9e02",
+        "revision": 1,
+        "shared_db_plan": "plan-bcc3b9650a66047a2b26dd91ec84a385e397a7bf64a28474a860aa78d68a9e02",
+        "status": 200
+      },
+      {
+        "at": "2026-12-05T13:34:38.424+00:00",
+        "group": "blue",
+        "hold_s": 0.0,
+        "match": true,
+        "path": "/qf/v1/score",
+        "port": 8702,
+        "response_plan": "plan-431fa2ef55c5773d4e9940563a25919802c7126716fcfc40c9041a5b9606f13d",
+        "revision": 2,
+        "shared_db_plan": "plan-431fa2ef55c5773d4e9940563a25919802c7126716fcfc40c9041a5b9606f13d",
+        "status": 200
+      }
+    ],
+    "request_count": 2,
+    "run": "demo2-partial",
+    "snapshot": {
+      "contract_signature": {
+        "input_width": 3,
+        "labels": [
+          "透射",
+          "散射"
+        ]
+      },
+      "current_revision": 2,
+      "name": "amber-cpu",
+      "versions": [
+        {
+          "name": "amber-cpu",
+          "plan": "plan-bcc3b9650a66047a2b26dd91ec84a385e397a7bf64a28474a860aa78d68a9e02",
+          "qualification": "qualification-fd5e67078ca667e130915d5e9e957b560e31a410cbd96d5a3ec45442dc5717c8",
+          "restored_from": null,
+          "revision": 1
+        },
+        {
+          "name": "amber-cpu",
+          "plan": "plan-431fa2ef55c5773d4e9940563a25919802c7126716fcfc40c9041a5b9606f13d",
+          "qualification": "qualification-9aa31673d95edb971b06016d57c830d338e1dc3ad8c484341b0aa08c8e8bfb75",
+          "restored_from": null,
+          "revision": 2
+        }
+      ]
+    },
+    "switch_events": []
+  },
+  "baseline_revision": 1,
+  "conflict_cutover": {
+    "ok": false,
+    "safety_hold": {
+      "active_group": "blue",
+      "observed": {
+        "name": "amber-cpu",
+        "qualification": "qualification-9aa31673d95edb971b06016d57c830d338e1dc3ad8c484341b0aa08c8e8bfb75",
+        "restored_from": null,
+        "revision": 2
+      },
+      "reason": "revision-conflict"
+    },
+    "timeline": [
+      {
+        "at": "2026-12-05T13:34:38.407+00:00",
+        "detail": "预热时读取的预期版本 r1，通道现已被改为 r2（仍按值守手里的预期提交）",
+        "phase": "stale-expectation"
+      },
+      {
+        "at": "2026-12-05T13:34:38.407+00:00",
+        "detail": "通道当前版本 r2，本次提交预期版本 r1，入口活动组 blue",
+        "phase": "baseline"
+      },
+      {
+        "at": "2026-12-05T13:34:38.407+00:00",
+        "detail": "对 green 组 [8711, 8712] 执行存活检查与数值探针（资格 qualification-9aa31673…）",
+        "phase": "candidate-probe"
+      },
+      {
+        "at": "2026-12-05T13:34:38.418+00:00",
+        "detail": "端口 8711 就绪：存活=True，探针 2/2 通过",
+        "phase": "readiness"
+      },
+      {
+        "at": "2026-12-05T13:34:38.418+00:00",
+        "detail": "端口 8712 就绪：存活=True，探针 2/2 通过",
+        "phase": "readiness"
+      },
+      {
+        "at": "2026-12-05T13:34:38.418+00:00",
+        "detail": "提交激活 expected_revision=1 → r2",
+        "phase": "activate"
+      },
+      {
+        "at": "2026-12-05T13:34:38.422+00:00",
+        "detail": "通道版本已被其他值守改为 r2，激活被 409 拒绝；入口保持 blue，本次切换停止",
+        "phase": "SAFETY-HOLD"
+      }
+    ]
+  },
+  "cutover": {
+    "ok": false,
+    "readiness": [
+      {
+        "liveness": {
+          "detail": {
+            "db": "/workspace/ops/.state/demo2-partial/shared/crystal.sqlite3",
+            "journal_mode": "wal",
+            "ok": true,
+            "probe_bias": false
+          },
+          "ok": true
+        },
+        "port": 8711,
+        "probes": [
+          {
+            "actual": {
+              "abi": "qf-int8-symmetric-v1",
+              "class": "散射",
+              "clipped": 0,
+              "features": [
+                0.1,
+                0.7,
+                0.53
+              ],
+              "logits": [
+                0.328982283464567,
+                0.7476870078740159
+              ],
+              "plan": "plan-431fa2ef55c5773d4e9940563a25919802c7126716fcfc40c9041a5b9606f13d",
+              "probe_bias": false,
+              "qualification": "qualification-9aa31673d95edb971b06016d57c830d338e1dc3ad8c484341b0aa08c8e8bfb75"
+            },
+            "features": [
+              0.1,
+              0.7,
+              0.53
+            ],
+            "mismatches": [],
+            "ok": true
+          },
+          {
+            "actual": {
+              "abi": "qf-int8-symmetric-v1",
+              "class": "透射",
+              "clipped": 0,
+              "features": [
+                0.8,
+                0.75,
+                -0.3
+              ],
+              "logits": [
+                0.6878720472440946,
+                0.328982283464567
+              ],
+              "plan": "plan-431fa2ef55c5773d4e9940563a25919802c7126716fcfc40c9041a5b9606f13d",
+              "probe_bias": false,
+              "qualification": "qualification-9aa31673d95edb971b06016d57c830d338e1dc3ad8c484341b0aa08c8e8bfb75"
+            },
+            "features": [
+              0.8,
+              0.75,
+              -0.3
+            ],
+            "mismatches": [],
+            "ok": true
+          }
+        ],
+        "ready": true,
+        "reasons": []
+      },
+      {
+        "liveness": {
+          "detail": {
+            "db": "/workspace/ops/.state/demo2-partial/shared/crystal.sqlite3",
+            "journal_mode": "wal",
+            "ok": true,
+            "probe_bias": true
+          },
+          "ok": true
+        },
+        "port": 8712,
+        "probes": [
+          {
+            "actual": {
+              "abi": "qf-int8-symmetric-v1",
+              "class": "散射",
+              "clipped": 0,
+              "features": [
+                0.1,
+                0.7,
+                0.53
+              ],
+              "logits": [
+                0.578982283464567,
+                0.9976870078740159
+              ],
+              "plan": "plan-431fa2ef55c5773d4e9940563a25919802c7126716fcfc40c9041a5b9606f13d",
+              "probe_bias": true,
+              "qualification": "qualification-9aa31673d95edb971b06016d57c830d338e1dc3ad8c484341b0aa08c8e8bfb75"
+            },
+            "features": [
+              0.1,
+              0.7,
+              0.53
+            ],
+            "mismatches": [
+              "logits [0.578982283464567, 0.9976870078740159] != 预期 [0.328982283464567, 0.7476870078740159]"
+            ],
+            "ok": false
+          },
+          {
+            "actual": {
+              "abi": "qf-int8-symmetric-v1",
+              "class": "透射",
+              "clipped": 0,
+              "features": [
+                0.8,
+                0.75,
+                -0.3
+              ],
+              "logits": [
+                0.9378720472440946,
+                0.578982283464567
+              ],
+              "plan": "plan-431fa2ef55c5773d4e9940563a25919802c7126716fcfc40c9041a5b9606f13d",
+              "probe_bias": true,
+              "qualification": "qualification-9aa31673d95edb971b06016d57c830d338e1dc3ad8c484341b0aa08c8e8bfb75"
+            },
+            "features": [
+              0.8,
+              0.75,
+              -0.3
+            ],
+            "mismatches": [
+              "logits [0.9378720472440946, 0.578982283464567] != 预期 [0.6878720472440946, 0.328982283464567]"
+            ],
+            "ok": false
+          }
+        ],
+        "ready": false,
+        "reasons": [
+          "端口 8712 输入 [0.1, 0.7, 0.53]：logits [0.578982283464567, 0.9976870078740159] != 预期 [0.328982283464567, 0.7476870078740159]",
+          "端口 8712 输入 [0.8, 0.75, -0.3]：logits [0.9378720472440946, 0.578982283464567] != 预期 [0.6878720472440946, 0.328982283464567]"
+        ]
+      }
+    ],
+    "safety_hold": {
+      "active_group": "blue",
+      "channel_revision": 1,
+      "reason": "candidate-not-ready"
+    },
+    "timeline": [
+      {
+        "at": "2026-12-05T13:34:32.176+00:00",
+        "detail": "通道当前版本 r1，本次提交预期版本 r1，入口活动组 blue",
+        "phase": "baseline"
+      },
+      {
+        "at": "2026-12-05T13:34:32.176+00:00",
+        "detail": "对 green 组 [8711, 8712] 执行存活检查与数值探针（资格 qualification-9aa31673…）",
+        "phase": "candidate-probe"
+      },
+      {
+        "at": "2026-12-05T13:34:32.186+00:00",
+        "detail": "端口 8711 就绪：存活=True，探针 2/2 通过",
+        "phase": "readiness"
+      },
+      {
+        "at": "2026-12-05T13:34:32.186+00:00",
+        "detail": "端口 8712 未就绪：存活=True，探针 0/2 通过；原因 ['端口 8712 输入 [0.1, 0.7, 0.53]：logits [0.578982283464567, 0.9976870078740159] != 预期 [0.328982283464567, 0.7476870078740159]', '端口 8712 输入 [0.8, 0.75, -0.3]：logits [0.9378720472440946, 0.578982283464567] != 预期 [0.6878720472440946, 0.328982283464567]']",
+        "phase": "readiness"
+      },
+      {
+        "at": "2026-12-05T13:34:32.186+00:00",
+        "detail": "候选组未全部就绪，切换中止；通道保持 r1，入口保持 blue，旧实例继续接单",
+        "phase": "SAFETY-HOLD"
+      }
+    ]
+  },
+  "ended_at": "2026-12-05T13:34:38.427+00:00",
+  "faulty_healthz": {
+    "body": {
+      "db": "/workspace/ops/.state/demo2-partial/shared/crystal.sqlite3",
+      "journal_mode": "wal",
+      "ok": true,
+      "probe_bias": true
+    },
+    "status": 200
+  },
+  "faulty_port": 8712,
+  "rival_activation": {
+    "name": "amber-cpu",
+    "qualification": "qualification-9aa31673d95edb971b06016d57c830d338e1dc3ad8c484341b0aa08c8e8bfb75",
+    "restored_from": null,
+    "revision": 2
+  },
+  "run": "demo2-partial",
+  "safe_state": {
+    "channel_history": [
+      {
+        "name": "amber-cpu",
+        "qualification": "qualification-fd5e67078ca667e130915d5e9e957b560e31a410cbd96d5a3ec45442dc5717c8",
+        "restored_from": null,
+        "revision": 1
+      }
+    ],
+    "gateway_state": {
+      "active": "blue",
+      "detail": null,
+      "reason": "gateway-start",
+      "updated_at": "2026-12-05T13:34:32.032+00:00"
+    },
+    "score_after_hold": {
+      "class": "散射",
+      "clipped": 0,
+      "logits": [
+        0.657964566929134,
+        0.7476870078740159
+      ],
+      "name": "amber-cpu",
+      "plan": "plan-bcc3b9650a66047a2b26dd91ec84a385e397a7bf64a28474a860aa78d68a9e02",
+      "qualification": "qualification-fd5e67078ca667e130915d5e9e957b560e31a410cbd96d5a3ec45442dc5717c8",
+      "restored_from": null,
+      "revision": 1
+    }
+  },
+  "safe_state_after_conflict": {
+    "channel_history": [
+      {
+        "name": "amber-cpu",
+        "qualification": "qualification-9aa31673d95edb971b06016d57c830d338e1dc3ad8c484341b0aa08c8e8bfb75",
+        "restored_from": null,
+        "revision": 2
+      },
+      {
+        "name": "amber-cpu",
+        "qualification": "qualification-fd5e67078ca667e130915d5e9e957b560e31a410cbd96d5a3ec45442dc5717c8",
+        "restored_from": null,
+        "revision": 1
+      }
+    ],
+    "gateway_state": {
+      "active": "blue",
+      "detail": null,
+      "reason": "gateway-start",
+      "updated_at": "2026-12-05T13:34:32.032+00:00"
+    },
+    "score_after_conflict": {
+      "class": "散射",
+      "clipped": 0,
+      "logits": [
+        0.657964566929134,
+        0.7476870078740159
+      ],
+      "name": "amber-cpu",
+      "plan": "plan-431fa2ef55c5773d4e9940563a25919802c7126716fcfc40c9041a5b9606f13d",
+      "qualification": "qualification-9aa31673d95edb971b06016d57c830d338e1dc3ad8c484341b0aa08c8e8bfb75",
+      "restored_from": null,
+      "revision": 2
+    }
+  },
+  "scenario": "partial-readiness-failure",
+  "started_at": "2026-12-05T13:34:31.304+00:00"
+}

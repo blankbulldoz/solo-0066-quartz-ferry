@@ -41,3 +41,7 @@ python3 -m examples.walk all
 ```
 
 走查使用独立临时 SQLite 实例和真实 HTTP 操作，可以按 `.project-runtime.json` 单独执行每条流程。正式自动化测试套件延后。算子数值、门槛和输入边界见 `PROJECT_SPEC.md`。
+
+## 双实例组滚动切换
+
+`ops/` 提供一套不改动产品代码的本机部署操作台：两组实例共用一个 WAL 持久库，入口网关原子切流，候选实例先过存活检查与带预期数值的真实推理探针，再经 `expected_revision` 乐观锁激活；候选未全部就绪或预热期间通道被改都会停在安全状态，并支持通道级历史恢复。命令、状态机与运行记录见 [`ops/RUNBOOK.md`](ops/RUNBOOK.md)，`python3 -m ops.demo_all` 可重复演示成功切换、部分就绪失败与恢复后推理三个场景。

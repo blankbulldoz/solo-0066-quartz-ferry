@@ -1,0 +1,26 @@
+{
+  "generated_at": "2026-12-05T13:35:40.444+00:00",
+  "runs": [
+    {
+      "audit_ok": true,
+      "ended_at": "2026-12-05T13:34:01.099+00:00",
+      "run": "demo1-success",
+      "scenario": "successful-cutover",
+      "started_at": "2026-12-05T13:33:55.870+00:00"
+    },
+    {
+      "audit_ok": true,
+      "ended_at": "2026-12-05T13:34:38.427+00:00",
+      "run": "demo2-partial",
+      "scenario": "partial-readiness-failure",
+      "started_at": "2026-12-05T13:34:31.304+00:00"
+    },
+    {
+      "audit_ok": true,
+      "ended_at": "2026-12-05T13:35:10.194+00:00",
+      "run": "demo3-restore",
+      "scenario": "restore-and-infer",
+      "started_at": "2026-12-05T13:35:08.689+00:00"
+    }
+  ]
+}

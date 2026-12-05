@@ -1,0 +1,157 @@
+{
+  "audit": {
+    "append_only": true,
+    "every_request_matches_shared_db": true,
+    "findings": [
+      {
+        "at": "2026-12-05T13:35:10.171+00:00",
+        "group": "green",
+        "hold_s": 0.0,
+        "match": true,
+        "path": "/qf/v1/score",
+        "port": 8711,
+        "response_plan": "plan-431fa2ef55c5773d4e9940563a25919802c7126716fcfc40c9041a5b9606f13d",
+        "revision": 2,
+        "shared_db_plan": "plan-431fa2ef55c5773d4e9940563a25919802c7126716fcfc40c9041a5b9606f13d",
+        "status": 200
+      },
+      {
+        "at": "2026-12-05T13:35:10.176+00:00",
+        "group": "green",
+        "hold_s": 0.0,
+        "match": true,
+        "path": "/qf/v1/score",
+        "port": 8712,
+        "response_plan": "plan-431fa2ef55c5773d4e9940563a25919802c7126716fcfc40c9041a5b9606f13d",
+        "revision": 2,
+        "shared_db_plan": "plan-431fa2ef55c5773d4e9940563a25919802c7126716fcfc40c9041a5b9606f13d",
+        "status": 200
+      },
+      {
+        "at": "2026-12-05T13:35:10.186+00:00",
+        "group": "green",
+        "hold_s": 0.0,
+        "match": true,
+        "path": "/qf/v1/score",
+        "port": 8711,
+        "response_plan": "plan-bcc3b9650a66047a2b26dd91ec84a385e397a7bf64a28474a860aa78d68a9e02",
+        "revision": 3,
+        "shared_db_plan": "plan-bcc3b9650a66047a2b26dd91ec84a385e397a7bf64a28474a860aa78d68a9e02",
+        "status": 200
+      },
+      {
+        "at": "2026-12-05T13:35:10.190+00:00",
+        "group": "green",
+        "hold_s": 0.0,
+        "match": true,
+        "path": "/qf/v1/score",
+        "port": 8712,
+        "response_plan": "plan-bcc3b9650a66047a2b26dd91ec84a385e397a7bf64a28474a860aa78d68a9e02",
+        "revision": 3,
+        "shared_db_plan": "plan-bcc3b9650a66047a2b26dd91ec84a385e397a7bf64a28474a860aa78d68a9e02",
+        "status": 200
+      }
+    ],
+    "request_count": 4,
+    "run": "demo3-restore",
+    "snapshot": {
+      "contract_signature": {
+        "input_width": 3,
+        "labels": [
+          "透射",
+          "散射"
+        ]
+      },
+      "current_revision": 3,
+      "name": "amber-cpu",
+      "versions": [
+        {
+          "name": "amber-cpu",
+          "plan": "plan-bcc3b9650a66047a2b26dd91ec84a385e397a7bf64a28474a860aa78d68a9e02",
+          "qualification": "qualification-fd5e67078ca667e130915d5e9e957b560e31a410cbd96d5a3ec45442dc5717c8",
+          "restored_from": null,
+          "revision": 1
+        },
+        {
+          "name": "amber-cpu",
+          "plan": "plan-431fa2ef55c5773d4e9940563a25919802c7126716fcfc40c9041a5b9606f13d",
+          "qualification": "qualification-9aa31673d95edb971b06016d57c830d338e1dc3ad8c484341b0aa08c8e8bfb75",
+          "restored_from": null,
+          "revision": 2
+        },
+        {
+          "name": "amber-cpu",
+          "plan": "plan-bcc3b9650a66047a2b26dd91ec84a385e397a7bf64a28474a860aa78d68a9e02",
+          "qualification": "qualification-fd5e67078ca667e130915d5e9e957b560e31a410cbd96d5a3ec45442dc5717c8",
+          "restored_from": 1,
+          "revision": 3
+        }
+      ]
+    },
+    "switch_events": [
+      {
+        "at": "2026-12-05T13:35:09.569+00:00",
+        "detail": "r1->r2",
+        "event": "switch",
+        "from": "blue",
+        "reason": "cutover",
+        "to": "green"
+      }
+    ]
+  },
+  "ended_at": "2026-12-05T13:35:10.194+00:00",
+  "r2_score": {
+    "class": "散射",
+    "clipped": 0,
+    "logits": [
+      0.657964566929134,
+      0.7476870078740159
+    ],
+    "name": "amber-cpu",
+    "plan": "plan-431fa2ef55c5773d4e9940563a25919802c7126716fcfc40c9041a5b9606f13d",
+    "qualification": "qualification-9aa31673d95edb971b06016d57c830d338e1dc3ad8c484341b0aa08c8e8bfb75",
+    "restored_from": null,
+    "revision": 2
+  },
+  "r3_score": {
+    "class": "散射",
+    "clipped": 0,
+    "logits": [
+      0.657964566929134,
+      0.7476870078740159
+    ],
+    "name": "amber-cpu",
+    "plan": "plan-bcc3b9650a66047a2b26dd91ec84a385e397a7bf64a28474a860aa78d68a9e02",
+    "qualification": "qualification-fd5e67078ca667e130915d5e9e957b560e31a410cbd96d5a3ec45442dc5717c8",
+    "restored_from": 1,
+    "revision": 3
+  },
+  "restore": {
+    "name": "amber-cpu",
+    "qualification": "qualification-fd5e67078ca667e130915d5e9e957b560e31a410cbd96d5a3ec45442dc5717c8",
+    "restored_from": 1,
+    "revision": 3
+  },
+  "restore_checks": {
+    "class_equal_baseline": true,
+    "logits_equal_baseline": true,
+    "new_revision_appended": true,
+    "pinned_historical_plan": true
+  },
+  "run": "demo3-restore",
+  "scenario": "restore-and-infer",
+  "second_vector_score": {
+    "class": "散射",
+    "clipped": 0,
+    "logits": [
+      0.328982283464567,
+      0.7177795275590553
+    ],
+    "name": "amber-cpu",
+    "plan": "plan-bcc3b9650a66047a2b26dd91ec84a385e397a7bf64a28474a860aa78d68a9e02",
+    "qualification": "qualification-fd5e67078ca667e130915d5e9e957b560e31a410cbd96d5a3ec45442dc5717c8",
+    "restored_from": 1,
+    "revision": 3
+  },
+  "started_at": "2026-12-05T13:35:08.689+00:00"
+}
