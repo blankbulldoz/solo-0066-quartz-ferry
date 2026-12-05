@@ -158,6 +158,78 @@ def restore(trip):
     return 'v3 恢复 v1 的资格与计划'
 
 
+def incremental(trip):
+    graph_id = trip.graph()
+    frozen = trip.study()
+    features = {'a': [.8, .2, .5], 'b': [.04, .9, .2], 'c': [1.6, 1.9, -.4],
+                'd': [.45, .15, .8], 'e': [.2, .8, .3], 'pk': [3, -1, -2], 'pk2': [.55, .35, .6]}
+
+    def rows_of(ids, override=None):
+        override = override or {}
+        return [{'id': row_id, 'cohort': 'common', 'features': override.get(row_id, features[row_id])}
+                for row_id in ids]
+
+    def batch(ids, percentile, override=None):
+        corpus = trip.send('corpus', {'title': '对照语料', 'role': 'fit', 'width': 3,
+                                      'rows': rows_of(ids, override)})
+        return trip.send('fit', {'graph': graph_id, 'corpus': corpus['id'], 'percentile': percentile})
+
+    first = trip.send('shard', {'graph': graph_id, 'shard': 's1', 'rows': rows_of(['a', 'b'])})
+    need(first['walked'] == 2 and not first['idempotent'], '首个分片应只走两行浮点图')
+    again = trip.send('shard', {'graph': graph_id, 'shard': 's1', 'rows': rows_of(['b', 'a'])})
+    need(again['idempotent'] and again['walked'] == 0, '相同分片被重复计算')
+    mid = trip.send('snapshot', {'graph': graph_id, 'percentile': 50})
+    need(mid['ranges'] == batch(['a', 'b'], 50)['ranges'], '两行快照与批拟合不一致')
+    need(mid['ranges']['in']['rank'] == 3, '两行时所取秩错误')
+    trip.send('shard', {'graph': graph_id, 'shard': 's2', 'rows': rows_of(['c', 'd'])})
+    grown = trip.send('snapshot', {'graph': graph_id, 'percentile': 50})
+    need(grown['ranges'] == batch(['a', 'b', 'c', 'd'], 50)['ranges'], '排序改变后快照与批拟合不一致')
+    need(grown['ranges']['in']['rank'] == 6 and grown['ranges']['in']['observations'] == 12, '排序改变分位后秩未更新')
+
+    overlap = trip.send('shard', {'graph': graph_id, 'shard': 's3', 'rows': rows_of(['c', 'e'])})
+    need(overlap['reused'] == 1 and overlap['walked'] == 1, '重叠行未复用既有观测')
+    dropped = trip.send('withdraw', {'graph': graph_id, 'shard': 's2'})
+    need(dropped['kept'] == 1 and dropped['dropped'] == 1, '重叠行引用计数错误')
+    shrunk = trip.send('snapshot', {'graph': graph_id, 'percentile': 85})
+    need(shrunk['ranges'] == batch(['a', 'b', 'c', 'e'], 85)['ranges'], '撤回重叠分片后快照与批拟合不一致')
+    need(shrunk['ranges']['in']['observations'] == 12, '撤回后观测数错误')
+
+    trip.send('shard', {'graph': graph_id, 'shard': 's4', 'rows': rows_of(['pk'])})
+    peaked = trip.send('snapshot', {'graph': graph_id, 'percentile': 100})
+    need(peaked['ranges']['in']['max'] == 3.0, '峰值未进入快照')
+    conflict = {'graph': graph_id, 'shard': 's5', 'rows': rows_of(['pk'], {'pk': [.3, .1, .2]})}
+    trip.send('shard', conflict, status=422)
+    fixed = trip.send('shard', {**conflict, 'replace': True})
+    need(fixed['replaced'] == 1 and fixed['walked'] == 0, '更正未只重走受影响行')
+    corrected = trip.send('snapshot', {'graph': graph_id, 'percentile': 100})
+    need(corrected['ranges']['in']['max'] == 1.9, '更正后峰值未下降')
+    need(corrected['ranges'] == batch(['a', 'b', 'c', 'e', 'pk'], 100, {'pk': [.3, .1, .2]})['ranges'],
+         '更正峰值后快照与批拟合不一致')
+
+    moved = {'graph': graph_id, 'shard': 's4', 'rows': rows_of(['pk2'])}
+    trip.send('shard', moved, status=422)
+    need(trip.send('shard', {**moved, 'replace': True})['walked'] == 1, '替换分片应只走新增行')
+    final = trip.send('snapshot', {'graph': graph_id, 'percentile': 100})
+    need(final['ranges'] == batch(['a', 'b', 'c', 'e', 'pk', 'pk2'], 100, {'pk': [.3, .1, .2]})['ranges'],
+         '替换分片后快照与批拟合不一致')
+    need(final['shards'] == ['s1', 's3', 's4', 's5'], '快照构成分片不符')
+
+    plan = trip.send('plan', {'graph': graph_id, 'fit': final['id']})
+    compared = trip.send('study', {'plan': plan['id'], 'holdout': trip.corpus('holdout')})
+    need(len(plan['instructions']) == 6 and compared['overall']['count'] == 12, '快照无法进入既有编译对照流程')
+    first_row = frozen['rows'][0]
+    trace = trip.send(f"study/{frozen['id']}/probe/{first_row['id']}")
+    need(trace['tensors'][-1]['values'] == first_row['int8'], '旧计划重放结果改变')
+
+    listed = trip.send(f'shards/{graph_id}')
+    need([item['shard'] for item in listed] == ['s1', 's3', 's4', 's5'], '分片目录不符')
+    trip.send('withdraw', {'graph': graph_id, 'shard': 'absent'}, status=404)
+    for shard in ('s1', 's3', 's4', 's5'):
+        trip.send('withdraw', {'graph': graph_id, 'shard': shard})
+    trip.send('snapshot', {'graph': graph_id}, status=422)
+    return '三种场景快照均与批拟合逐张量一致，更正只重走受影响行'
+
+
 def restart():
     with TemporaryDirectory(prefix='crystal-restart-') as directory:
         path = Path(directory) / 'restart.sqlite3'
@@ -174,7 +246,8 @@ def restart():
 
 WORKFLOWS = {name: fn for name, fn in [('orient',orient), ('graph',graph), ('corpus',corpus), ('fit',fit),
     ('compile',compile_graph), ('compare',compare), ('probe',probe), ('qualify',qualify),
-    ('activate',activate), ('score',score), ('restore',restore), ('restart',restart)]}
+    ('activate',activate), ('score',score), ('restore',restore), ('restart',restart),
+    ('incremental',incremental)]}
 
 
 def main():

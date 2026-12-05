@@ -58,6 +58,10 @@
     {
       "workflow_id": "restart",
       "command": "python3 -m examples.walk restart"
+    },
+    {
+      "workflow_id": "incremental",
+      "command": "python3 -m examples.walk incremental"
     }
   ]
 }

@@ -15,4 +15,36 @@ CREATE TABLE IF NOT EXISTS berth_versions (
   restored_from INTEGER,
   PRIMARY KEY(name, revision)
 );
+CREATE TABLE IF NOT EXISTS incremental_shards (
+  graph TEXT NOT NULL,
+  shard TEXT NOT NULL,
+  digest TEXT NOT NULL,
+  body TEXT NOT NULL,
+  PRIMARY KEY(graph, shard)
+);
+CREATE TABLE IF NOT EXISTS incremental_rows (
+  graph TEXT NOT NULL,
+  row_id TEXT NOT NULL,
+  digest TEXT NOT NULL,
+  body TEXT NOT NULL,
+  PRIMARY KEY(graph, row_id)
+);
+CREATE TABLE IF NOT EXISTS incremental_shard_rows (
+  graph TEXT NOT NULL,
+  shard TEXT NOT NULL,
+  row_id TEXT NOT NULL,
+  PRIMARY KEY(graph, shard, row_id)
+);
+CREATE INDEX IF NOT EXISTS incremental_shard_rows_row
+  ON incremental_shard_rows(graph, row_id);
+CREATE TABLE IF NOT EXISTS incremental_observations (
+  graph TEXT NOT NULL,
+  row_id TEXT NOT NULL,
+  tensor TEXT NOT NULL,
+  value REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS incremental_observations_rank
+  ON incremental_observations(graph, tensor, value);
+CREATE INDEX IF NOT EXISTS incremental_observations_row
+  ON incremental_observations(graph, row_id);
 '''

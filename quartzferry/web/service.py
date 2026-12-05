@@ -2,6 +2,7 @@
 from quartzferry.berth import release, serve
 from quartzferry.berth.revisions import Revisions
 from quartzferry.corpus import catalog
+from quartzferry.corpus.incremental import IncrementalCorpus
 from quartzferry.graph import model
 from quartzferry.precision import fit, plan
 from quartzferry.storage.database import Database
@@ -14,6 +15,7 @@ class Service:
         database = Database(path)
         self.objects = Objects(database)
         self.revisions = Revisions(database)
+        self.incremental = IncrementalCorpus(database)
 
     def graph(self, body):
         return self.objects.put('graph', model.normalize(body))
@@ -28,6 +30,30 @@ class Service:
         percentile = body.get('percentile', 100)
         return self.objects.put('fit', {'graph': graph_id, 'corpus': corpus_id, 'percentile': percentile,
                                         'ranges': fit.fit(graph, corpus, percentile)})
+
+    def shard(self, body):
+        graph_id = body.get('graph')
+        graph = self.objects.get('graph', graph_id)
+        return self.incremental.register(graph, graph_id, body)
+
+    def withdraw(self, body):
+        graph_id = body.get('graph')
+        self.objects.get('graph', graph_id)
+        return self.incremental.withdraw(graph_id, body.get('shard'))
+
+    def shards(self, graph_id):
+        self.objects.get('graph', graph_id)
+        return self.incremental.shards(graph_id)
+
+    def snapshot(self, body):
+        graph_id = body.get('graph')
+        graph = self.objects.get('graph', graph_id)
+        view = self.incremental.snapshot(graph, graph_id, body.get('percentile', 100))
+        corpus = self.objects.put('corpus', {'title': '增量标定快照', 'role': 'fit',
+                                             'width': graph['input_width'], 'rows': view['rows']})
+        return self.objects.put('fit', {'graph': graph_id, 'corpus': corpus['id'],
+                                        'percentile': view['percentile'], 'ranges': view['ranges'],
+                                        'shards': view['shards'], 'mode': 'incremental'})
 
     def plan(self, body):
         graph_id, fit_id = body.get('graph'), body.get('fit')

@@ -17,6 +17,8 @@ def fit(graph, corpus, percentile):
     ranges = {}
     for name, values in observations.items():
         ordered = sorted(values)
-        edge = ordered[ceil(len(ordered) * percentile / 100) - 1]
-        ranges[name] = {'range': edge, 'scale': scale(edge), 'observations': len(ordered), 'max': ordered[-1]}
+        rank = ceil(len(ordered) * percentile / 100)
+        edge = ordered[rank - 1]
+        ranges[name] = {'range': edge, 'scale': scale(edge), 'observations': len(ordered),
+                        'max': ordered[-1], 'rank': rank}
     return ranges
