@@ -56,8 +56,8 @@ function select(id, records, label, picked) {
 }
 
 async function refresh(pick = {}) {
-  const [graphs, corpora, fits, plans, studies, qualifications, berths] = await Promise.all(
-    ['graph','corpus','fit','plan','study','qualification','berths'].map(path => api(path)),
+  const [graphs, corpora, fits, plans, studies, qualifications, berths, mixedPlans] = await Promise.all(
+    ['graph','corpus','fit','plan','study','qualification','berths','mixed_plan'].map(path => api(path)),
   );
   select('graph', graphs, row => row.title, pick.graph);
   select('fit-corpus', corpora.filter(row => row.role === 'fit'), row => row.title, pick.fitCorpus);
@@ -67,6 +67,11 @@ async function refresh(pick = {}) {
   select('plan', plans, row => `${graphs.find(g => g.id === row.graph)?.title ?? short(row.graph)} · ${short(row.id)}`, pick.plan);
   select('study-record', studies, row => `${row.overall.count} 行 · ${short(row.id)}`, pick.study);
   select('qualification', qualifications, row => `${verdict[row.status]} · ${short(row.id)}`, pick.qualify);
+  select('mix-graph', graphs, row => row.title, pick.mixGraph);
+  select('mix-fit', fits.filter(row => row.graph === value('mix-graph')),
+         row => `P${row.percentile} · ${short(row.id)}`, pick.mixFit);
+  select('mix-holdout', corpora.filter(row => row.role === 'holdout'), row => row.title, pick.mixHoldout);
+  select('mix-plan', mixedPlans, row => `${short(row.id)} · ${row.selection.status} · ${row.byte_budget}B`, pick.mixPlan);
   el('known-berths').replaceChildren(...berths.map(record => item('option', record.name)));
   await Promise.all([showGraph(), showFit(), showStudy(), showQualification()]);
 }
@@ -144,6 +149,71 @@ function berthRequest() {
   return {name:value('berth'), expected_revision:Number(value('revision'))};
 }
 
+const mixStatusText = {selected:'已选出（穷尽最优）', truncated:'已选出（截断，未证明最优）',
+  infeasible:'已证实预算内无解', unfinished:'搜索未结束'};
+
+async function showMixPlan() {
+  const selected = value('mix-plan');
+  if (!selected) return;
+  const plan = await api(`mixed_plan/${selected}`);
+  table(el('mix-assignment'), ['算子', '表示', '拓扑序'],
+    plan.precision_sequence.map((rep, i) => [i + 1, rep.toUpperCase(), rep]));
+  const bill = plan.bill;
+  table(el('mix-bill'), ['项目', '表示', '元素', '字节', '复用消费者'], [
+    ...bill.native.map(t => [`张量 ${t.key}`, t.representation.toUpperCase(), t.elements, t.bytes, '—']),
+    ...bill.conversions.map(c => [`转换 ${c.key}`, `${c.from}→${c.to}`, c.elements, c.bytes,
+      c.consumers.length > 1 ? `${c.consumers.join('、')}（复用）` : c.consumers.join('、')]),
+    ['原生张量合计', '—', '—', bill.tensor_bytes, '—'],
+    ['转换产物合计', '—', '—', bill.conversion_bytes, `复用 ${bill.reused_conversions} 个`],
+    ['总字节 / 预算', '—', '—', `${bill.total_bytes} / ${plan.byte_budget}`,
+      bill.total_bytes <= plan.byte_budget ? '预算内' : '超预算'],
+  ]);
+}
+
+async function mixSearch() {
+  if (!value('mix-graph') || !value('mix-fit') || !value('mix-holdout')) {
+    throw new Error('请先选择模型图、尺度表和留出样本');
+  }
+  const optionalText = value('mix-optional').trim();
+  const body = {graph: value('mix-graph'), fit: value('mix-fit'), holdout: value('mix-holdout'),
+    byte_budget: Number(value('mix-budget')), cap: Number(value('mix-cap')),
+    ...json('mix-policy')};
+  if (optionalText) body.optional = JSON.parse(optionalText);
+  const result = await api('mixplan', body);
+  el('mix-state').textContent = mixStatusText[result.status] ?? result.status;
+  el('mix-metrics').replaceChildren();
+  if (result.status === 'infeasible' || result.status === 'unfinished') {
+    const boxes = [['搜索状态', mixStatusText[result.status]], ['检查候选', `${result.examined} / ${result.space}`],
+      ['超预算', result.over_budget], ['未达门槛', result.failed_policy]];
+    el('mix-metrics').replaceChildren(...boxes.map(([label, reading]) => {
+      const box = item('div', '', 'metric');
+      box.append(item('span', label), item('strong', display(reading)));
+      return box;
+    }));
+    table(el('mix-assignment'), [], [], '没有可冻结的计划。');
+    table(el('mix-bill'), [], [], '无解或搜索未结束，无布局账单。');
+    return;
+  }
+  const boxes = [['计划字节', result.bill.total_bytes], ['最坏 logit 误差', result.selection.max_abs],
+    ['复用转换', result.bill.reused_conversions], ['穷尽', result.exhaustive ? '是' : '否']];
+  el('mix-metrics').replaceChildren(...boxes.map(([label, reading]) => {
+    const box = item('div', '', 'metric');
+    box.append(item('span', label), item('strong', display(reading)));
+    return box;
+  }));
+  await refresh({mixGraph: value('mix-graph'), mixFit: value('mix-fit'),
+    mixHoldout: value('mix-holdout'), mixPlan: result.id});
+  await showMixPlan();
+}
+
+async function mixRun() {
+  if (!value('mix-plan')) throw new Error('请先选择已冻结的混合计划');
+  const reply = await api('mixrun', {mixed_plan: value('mix-plan'), features: json('mix-features')});
+  table(el('mix-run'), ['计划', '类别', 'logits', '账单字节', '预算内', '转换缓存'],
+    [[short(reply.mixed_plan), reply.class, reply.logits, reply.bill_total_bytes,
+      reply.within_budget ? '是' : '否', reply.conversion_cache.map(c => c.join(':')).join('，')]]);
+}
+
 function showTab(id) {
   for (const tab of document.querySelectorAll('.tabs button')) {
     const section = tab.getAttribute('aria-controls');
@@ -161,6 +231,10 @@ el('fit-record').addEventListener('change', () => work(showFit));
 el('study-record').addEventListener('change', () => work(showStudy));
 el('qualification').addEventListener('change', () => work(showQualification));
 el('berth').addEventListener('change', () => work(history));
+el('mix-graph').addEventListener('change', () => work(refresh));
+el('mix-plan').addEventListener('change', () => work(showMixPlan));
+on('mix-search', mixSearch, '混合精度搜索已完成');
+on('mix-run-btn', mixRun, '混合计划已执行并复核账单');
 
 on('register', async () => {
   const kind = value('upload-kind');
@@ -217,6 +291,11 @@ work(async () => {
   preview = await api('demo');
   el('policy').value = JSON.stringify(preview.policy, null, 2);
   el('features').value = JSON.stringify(preview.features);
+  const mixed = await api('demo/mixed');
+  el('mix-policy').value = JSON.stringify(mixed.policy, null, 2);
+  el('mix-features').value = JSON.stringify(mixed.features);
+  el('mix-budget').value = mixed.budget;
+  el('mix-optional').value = JSON.stringify(mixed.optional);
   await refresh();
   await history();
 });

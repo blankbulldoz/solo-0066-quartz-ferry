@@ -11,6 +11,9 @@ def read(service, parts):
     if first == 'demo' and not tail:
         from examples.payloads import demo
         return demo()
+    if first == 'demo' and tail == ['mixed']:
+        from examples.payloads import mixed_demo
+        return mixed_demo()
     if first == 'berths':
         if not tail:
             return service.revisions.names()
@@ -29,7 +32,8 @@ def read(service, parts):
 def write(service, parts, body):
     routes = {'graph': service.graph, 'corpus': service.corpus, 'fit': service.fit, 'plan': service.plan,
               'study': service.study, 'qualify': service.qualify, 'activate': service.activate,
-              'restore': service.restore, 'score': service.score}
+              'restore': service.restore, 'score': service.score,
+              'mixplan': service.mixplan, 'mixrun': service.mixrun}
     if len(parts) == 1 and parts[0] in routes:
         return routes[parts[0]](body)
     raise Rejected('路径不存在', 404)

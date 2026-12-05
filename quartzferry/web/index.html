@@ -21,6 +21,7 @@
     </div>
     <nav aria-label="工作台步骤" class="tabs">
       <button aria-controls="prepare" aria-pressed="true">图与编译</button>
+      <button aria-controls="mix" aria-pressed="false">混合精度</button>
       <button aria-controls="compare" aria-pressed="false">对照与探针</button>
       <button aria-controls="serving" aria-pressed="false">通道发布</button>
     </nav>
@@ -44,6 +45,30 @@
           <label>JSON<textarea id="upload" spellcheck="false" rows="7" placeholder="粘贴模型图或样本集 JSON"></textarea></label>
           <button id="register" class="neutral">登记</button>
         </details>
+      </aside>
+    </section>
+    <section id="mix" class="workspace" hidden>
+      <div class="panel surface">
+        <header><div><span class="eyebrow">FP32 / INT8 BUDGET</span><h2>混合精度计划</h2></div><span id="mix-state" class="badge">等待搜索</span></header>
+        <div id="mix-metrics" class="metrics"></div>
+        <h3>逐算子表示</h3><div id="mix-assignment" class="table-area"></div>
+        <h3>布局账单</h3><div id="mix-bill" class="table-area"><p class="empty">搜索后可核对原生张量与复用转换的字节。</p></div>
+        <h3>试跑输出</h3><div id="mix-run" class="table-area"><p class="empty">冻结计划后可执行并复核预算账单。</p></div>
+      </div>
+      <aside class="panel controls">
+        <h2>预算与门槛</h2>
+        <label>模型图<select id="mix-graph"></select></label>
+        <label>尺度表<select id="mix-fit"></select></label>
+        <label>留出样本<select id="mix-holdout"></select></label>
+        <label>字节预算<input id="mix-budget" type="number" min="1" value="90"></label>
+        <label>搜索候选上限<input id="mix-cap" type="number" min="1" value="4096"></label>
+        <label>可选择算子（JSON，留空为全部算子）<textarea id="mix-optional" rows="3" spellcheck="false" placeholder='["a","b","ar"]'></textarea></label>
+        <label>总体与分群门槛 JSON<textarea id="mix-policy" rows="7" spellcheck="false"></textarea></label>
+        <button id="mix-search" class="primary">搜索字节最少达标计划</button>
+        <div class="panel-divider"></div>
+        <label>已冻结混合计划<select id="mix-plan"></select></label>
+        <label>试跑输入向量<textarea id="mix-features" rows="2" spellcheck="false"></textarea></label>
+        <button id="mix-run-btn" class="neutral">执行选中计划</button>
       </aside>
     </section>
     <section id="compare" class="workspace" hidden>

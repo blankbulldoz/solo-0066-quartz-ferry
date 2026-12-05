@@ -3,10 +3,13 @@ from quartzferry.berth import release, serve
 from quartzferry.berth.revisions import Revisions
 from quartzferry.corpus import catalog
 from quartzferry.graph import model
+from quartzferry.graph.floating import winner
+from quartzferry.mixed import runner, search
 from quartzferry.precision import fit, plan
 from quartzferry.storage.database import Database
 from quartzferry.storage.objects import Objects
 from quartzferry.study import policy, probe, report
+from quartzferry.values import Rejected
 
 
 class Service:
@@ -64,3 +67,37 @@ class Service:
 
     def score(self, body):
         return serve.score(self.objects, self.revisions, body)
+
+    def mixplan(self, body):
+        graph_id, fit_id, holdout_id = body.get('graph'), body.get('fit'), body.get('holdout')
+        graph = self.objects.get('graph', graph_id)
+        fit_record = self.objects.get('fit', fit_id)
+        if fit_record['graph'] != graph_id:
+            raise Rejected('尺度表与计算图实例不匹配')
+        fit_corpus = self.objects.get('corpus', fit_record['corpus'])
+        holdout = self.objects.get('corpus', holdout_id)
+        scales = {name: datum['scale'] for name, datum in fit_record['ranges'].items()}
+        request = search.parse_request(graph, fit_corpus, holdout, body)
+        result = search.search(graph, holdout, scales, request)
+        if result['status'] not in ('selected', 'truncated'):
+            return {'status': result['status'], 'exhaustive': result['exhaustive'],
+                    'space': result['space'], 'examined': result['examined'], 'cap': result['cap'],
+                    'over_budget': result['over_budget'], 'failed_policy': result['failed_policy'],
+                    'budget': result['budget'], 'graph': graph_id, 'fit': fit_id, 'holdout': holdout_id}
+        manifest = runner.build_manifest(graph, graph_id, fit_id, scales, result, request)
+        stored = self.objects.put('mixed_plan', manifest)
+        return {'id': stored['id'], 'status': stored['selection']['status'],
+                'exhaustive': result['exhaustive'], 'optimal': stored['selection']['optimal'],
+                'space': result['space'], 'examined': result['examined'], 'cap': result['cap'],
+                'over_budget': result['over_budget'], 'failed_policy': result['failed_policy'],
+                'bill': stored['bill'], 'assignment': stored['assignment'],
+                'precision_sequence': stored['precision_sequence'],
+                'selection': stored['selection']}
+
+    def mixrun(self, body):
+        plan_id = body.get('mixed_plan')
+        manifest = self.objects.get('mixed_plan', plan_id)
+        graph = self.objects.get('graph', manifest['graph'])
+        result = runner.execute(graph, manifest, body.get('features'))
+        return {'mixed_plan': plan_id, **result,
+                'class': manifest['labels'][winner(result['logits'])]}

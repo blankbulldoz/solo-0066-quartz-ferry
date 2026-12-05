@@ -39,6 +39,29 @@ class Trip:
         return self.send('score', {'name': 'amber-cpu', 'features': self.payload['features']})
 
 
+class MixedTrip(Trip):
+    def __init__(self, client):
+        self.send = client.send
+        self.payload = self.send('demo/mixed')
+
+    def setup(self):
+        graph = self.send('graph', self.payload['graph'])
+        fit_corpus = self.send('corpus', self.payload['fit'])
+        holdout = self.send('corpus', self.payload['holdout'])
+        fit = self.send('fit', {'graph': graph['id'], 'corpus': fit_corpus['id'], 'percentile': 100})
+        return graph, fit, holdout
+
+    def mixplan(self, budget=None, cap=4096):
+        graph, fit, holdout = self.setup()
+        body = {'graph': graph['id'], 'fit': fit['id'], 'holdout': holdout['id'],
+                'optional': self.payload['optional'], 'cap': cap,
+                'byte_budget': self.payload['budget'] if budget is None else budget,
+                **self.payload['policy']}
+        response = self.send('mixplan', body)
+        response['_fit_id'] = fit['id']
+        return response
+
+
 def need(condition, description):
     if not condition:
         raise RuntimeError(description)
@@ -172,9 +195,49 @@ def restart():
     return '重启前后推理数值和发布快照逐项相同'
 
 
-WORKFLOWS = {name: fn for name, fn in [('orient',orient), ('graph',graph), ('corpus',corpus), ('fit',fit),
+def mixed(trip):
+    selected = trip.mixplan()
+    need(selected['status'] == 'selected' and selected['exhaustive'] is True, '应穷尽搜索并选出计划')
+    bill = selected['bill']
+    need(bill['total_bytes'] <= trip.payload['budget'], '入选计划必须在字节预算内')
+    need(bill['total_bytes'] == bill['tensor_bytes'] + bill['conversion_bytes'], '布局账单分项求和错误')
+    reused = [item for item in bill['conversions'] if len(item['consumers']) > 1]
+    need(reused and reused[0]['key'] == 'in' and reused[0]['consumers'] == ['a', 'b'],
+          '扇出转换未被复用或重复计费')
+    stored = trip.send(f"mixed_plan/{selected['id']}")
+    need(stored['bill']['total_bytes'] == bill['total_bytes'], '冻结计划的账单与搜索结果不一致')
+    ran = trip.send('mixrun', {'mixed_plan': selected['id'], 'features': trip.payload['features']})
+    need(ran['within_budget'] is True and ran['bill_total_bytes'] == bill['total_bytes'], '执行未复核预算账单')
+    need(ran['logits'] and ran['class'] in stored['labels'], '混合计划未能实际执行')
+    # Proven infeasible: tight budget leaves only the all-INT8 plan, which misses the threshold.
+    infeasible = trip.mixplan(budget=trip.payload['tight_budget'])
+    need(infeasible['status'] == 'infeasible' and infeasible['exhaustive'] is True
+         and 'id' not in infeasible, '应证实预算内无解而非误报计划')
+    # Unfinished: a cap below the search space cannot establish infeasibility.
+    unfinished = trip.mixplan(budget=trip.payload['tight_budget'], cap=8)
+    need(unfinished['status'] == 'unfinished' and unfinished['exhaustive'] is False
+         and unfinished['examined'] == 8, '截断搜索必须与证实无解区分开')
+    # A locally more-floating plan (two FP32 nodes) exists but breaks the whole-graph budget.
+    from quartzferry.graph.model import normalize as normalize_graph
+    from quartzferry.mixed import layout
+    normalized = normalize_graph(trip.payload['graph'])
+    fit_record = trip.send('fit/' + selected['_fit_id'])
+    scales = {key: datum['scale'] for key, datum in fit_record['ranges'].items()}
+    heavy = {node['key']: 'int8' for node in normalized['nodes']}
+    heavy['c'], heavy['logits'] = 'fp32', 'fp32'
+    more_float_bytes = layout.bill(normalized, heavy, scales)['total_bytes']
+    need(more_float_bytes > trip.payload['budget'] >= bill['total_bytes'],
+          '缺少局部保留更多浮点却超预算的对照')
+    trip.send('mixrun', {'mixed_plan': selected['id'], 'features': [0]}, status=422)
+    return (f"选中 {bill['total_bytes']} 字节（复用 {len(reused)} 个转换），"
+            f"最坏误差 {selected['selection']['max_abs']:.5f}，无解与未结束可区分")
+
+
+WORKFLOWS = {name: (fn if name == 'restart' else (lambda client, fn=fn: fn(Trip(client))))
+             for name, fn in [('orient',orient), ('graph',graph), ('corpus',corpus), ('fit',fit),
     ('compile',compile_graph), ('compare',compare), ('probe',probe), ('qualify',qualify),
     ('activate',activate), ('score',score), ('restore',restore), ('restart',restart)]}
+WORKFLOWS['mixed'] = lambda client: mixed(MixedTrip(client))
 
 
 def main():
@@ -183,7 +246,7 @@ def main():
     selected = parser.parse_args().workflow
     for name in WORKFLOWS if selected == 'all' else [selected]:
         action = WORKFLOWS[name]
-        result = action() if action is restart else isolated(lambda client: action(Trip(client)))
+        result = isolated(action) if action is not restart else action()
         print(f'{name}: {result}', flush=True)
 
 
