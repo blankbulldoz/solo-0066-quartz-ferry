@@ -1,6 +1,7 @@
 """Orchestrate the artifact lineage across public operations."""
-from quartzferry.berth import release, serve
+from quartzferry.berth import release, serve, trial
 from quartzferry.berth.revisions import Revisions
+from quartzferry.berth.trial import Trials
 from quartzferry.corpus import catalog
 from quartzferry.graph import model
 from quartzferry.precision import fit, plan
@@ -14,6 +15,7 @@ class Service:
         database = Database(path)
         self.objects = Objects(database)
         self.revisions = Revisions(database)
+        self.trials = Trials(database)
 
     def graph(self, body):
         return self.objects.put('graph', model.normalize(body))
@@ -57,10 +59,22 @@ class Service:
         return self.objects.put('qualification', policy.evaluate(study, study_id, body))
 
     def activate(self, body):
-        return release.activate(self.objects, self.revisions, body)
+        return release.activate(self.objects, self.revisions, self.trials, body)
 
     def restore(self, body):
-        return release.restore(self.revisions, body)
+        return release.restore(self.revisions, self.trials, body)
 
     def score(self, body):
-        return serve.score(self.objects, self.revisions, body)
+        return serve.score(self.objects, self.revisions, self.trials, body)
+
+    def open_trial(self, body):
+        return trial.create(self.objects, self.revisions, self.trials, body)
+
+    def withdraw(self, body):
+        return trial.withdraw(self.objects, self.revisions, self.trials, body)
+
+    def trials_listing(self):
+        return self.trials.listing()
+
+    def trial_detail(self, batch_id):
+        return trial.detail(self.objects, self.trials, batch_id)

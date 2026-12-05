@@ -72,6 +72,8 @@
         <header><div><span class="eyebrow">SERVING REVISION</span><h2>通道证据</h2></div><span id="channel-state" class="badge">等待查询</span></header>
         <h3>验收结论</h3><div id="qdetail" class="table-area"></div>
         <h3>版本记录</h3><div id="versions" class="table-area"></div>
+        <h3>试跑批次</h3><div id="trials" class="table-area"><p class="empty">开启试跑批次后显示状态与各手臂曝光分母。</p></div>
+        <h3>批次核算</h3><div id="trial-detail" class="table-area"><p class="empty">选择批次查看各手臂版本、计划与曝光分母。</p></div>
         <h3>试跑输出</h3><div id="result" class="table-area"><p class="empty">运行试跑后显示类别、输出数值与固定版本。</p></div>
       </div>
       <aside class="panel controls">
@@ -84,7 +86,17 @@
         <label>历史版本<select id="prior"></select></label>
         <button id="restore" class="neutral">恢复此版本</button>
         <div class="panel-divider"></div>
+        <h2>试跑批次</h2>
+        <label>候选资格<select id="candidate"></select></label>
+        <label>候选流量比例<input id="ratio" type="number" min="0.05" max="0.95" step="0.05" value="0.2"></label>
+        <label>试跑时长（秒）<input id="duration" type="number" min="1" max="604800" value="3600"></label>
+        <button id="open-trial" class="primary">开启试跑批次</button>
+        <label>批次记录<select id="trial"></select></label>
+        <button id="withdraw" class="neutral">撤回试跑批次</button>
+        <div class="panel-divider"></div>
         <label>试跑输入向量<textarea id="features" rows="2" spellcheck="false"></textarea></label>
+        <label>试跑批次（可选）<input id="score-batch" list="known-trials" maxlength="80" spellcheck="false"><datalist id="known-trials"></datalist></label>
+        <label>请求键（可选）<input id="score-key" maxlength="40" spellcheck="false"></label>
         <button id="score" class="primary">执行推理</button>
       </aside>
     </section>

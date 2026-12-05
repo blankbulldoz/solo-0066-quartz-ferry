@@ -1,9 +1,13 @@
 """Run bounded, public-HTTP walkthroughs with synthetic production inputs."""
 import argparse
+import copy
+import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Thread
 
 from examples.client import isolated, server
+from quartzferry.berth.trial import assign
 
 
 class Trip:
@@ -172,9 +176,126 @@ def restart():
     return '重启前后推理数值和发布快照逐项相同'
 
 
+def qualify_candidate(trip):
+    variant = copy.deepcopy(trip.payload['graph'])
+    variant['title'] = '琥珀残差图·候选'
+    variant['nodes'][0]['weights'][0] = [1.32, -0.96, 0.18]
+    variant['nodes'][0]['bias'] = [0.14, -0.06]
+    variant['nodes'][5]['weights'][1] = [0.12, 0.94, 0.1, -0.14]
+    graph_id = trip.send('graph', variant)['id']
+    fitted = trip.send('fit', {'graph': graph_id, 'corpus': trip.corpus('fit')})
+    plan = trip.send('plan', {'graph': graph_id, 'fit': fitted['id']})
+    study = trip.send('study', {'plan': plan['id'], 'holdout': trip.corpus('holdout')})
+    qualified = trip.send('qualify', {'study': study['id'], **trip.payload['policy']})
+    need(qualified['status'] == 'pass', '候选计划未通过资格')
+    return qualified
+
+
+def check_tally(report, tally):
+    need(report['exposures'] == len(tally), '曝光总分母与唯一请求键数不符')
+    for arm in ('control', 'candidate'):
+        keys = [k for k, reply in tally.items() if reply['arm'] == arm]
+        detail = report['arms'][arm]
+        need(detail['exposures'] == len(keys), f'{arm} 曝光分母与实际请求不符')
+        for request_key in keys:
+            need(detail['revision'] == tally[request_key]['revision']
+                 and detail['plan'] == tally[request_key]['plan'], f'{arm} 曝光版本与实际使用版本不符')
+
+
+def trial():
+    with TemporaryDirectory(prefix='crystal-trial-') as directory:
+        path = Path(directory) / 'trial.sqlite3'
+        with server(path) as alpha, server(path) as beta:
+            trip = Trip(alpha)
+            trip.activate()
+            control_plan = trip.score()['plan']
+            candidate = qualify_candidate(trip)
+            batch = alpha.send('trial', {'name': 'amber-cpu', 'expected_revision': 1,
+                                         'candidate': candidate['id'], 'ratio': 0.25, 'seconds': 3600})
+            need(batch['control_revision'] == 1 and batch['candidate_revision'] == 2
+                 and batch['state'] == 'active', '批次未固定对照、候选版本与比例')
+            alpha.send('activate', {'name': 'amber-cpu', 'expected_revision': 2,
+                                    'qualification': candidate['id']}, status=409)
+            alpha.send('restore', {'name': 'amber-cpu', 'expected_revision': 2, 'restore_revision': 1}, status=409)
+            alpha.send('trial', {'name': 'amber-cpu', 'expected_revision': 2, 'candidate': candidate['id'],
+                                 'ratio': 0.5, 'seconds': 60}, status=409)
+            plain = trip.score()
+            need(plain['revision'] == 1 and plain['plan'] == control_plan, '试跑期间无批次推理未固定对照')
+            pools = {'control': [], 'candidate': []}
+            for i in range(40):
+                request_key = f'key-{i:02}'
+                arm = 'candidate' if assign(batch['id'], request_key) < batch['ratio'] else 'control'
+                pools[arm].append(request_key)
+            need(len(pools['control']) >= 3 and len(pools['candidate']) >= 2, '演练键未覆盖两个手臂')
+            feats = trip.payload['features']
+            tally = {}
+
+            def hit(client, request_key, features=feats, status=200):
+                return client.send('score', {'name': 'amber-cpu', 'batch': batch['id'],
+                                             'request_key': request_key, 'features': features}, status=status)
+
+            first = hit(alpha, pools['control'][0])
+            need(first['exposure'] == 'counted' and first['arm'] == 'control', '首次请求未计入对照曝光')
+            duplicate = hit(beta, pools['control'][0])
+            need(all(duplicate[field] == first[field] for field in ('arm', 'revision', 'plan', 'logits', 'class')),
+                 '跨进程重复请求归因不一致')
+            need(duplicate['exposure'] == 'replay', '跨进程重复请求被重复计入曝光')
+            tally[pools['control'][0]] = first
+            burst = []
+            threads = [Thread(target=lambda: burst.append(hit(alpha, pools['candidate'][0]))) for _ in range(8)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+            need(len(burst) == 8 and sum(reply['exposure'] == 'counted' for reply in burst) == 1,
+                 '并发重复请求曝光不为一次')
+            need(all(reply['arm'] == 'candidate' and reply['revision'] == 2
+                     and reply['plan'] == burst[0]['plan'] and reply['logits'] == burst[0]['logits']
+                     for reply in burst), '并发重复请求归因不一致')
+            tally[pools['candidate'][0]] = burst[0]
+            changed = [feats[0] + 0.5, *feats[1:]]
+            hit(alpha, pools['control'][0], changed, status=409)
+            for request_key in (pools['control'][1], pools['candidate'][1]):
+                tally[request_key] = hit(alpha, request_key)
+            withdrawn = alpha.send('withdraw', {'name': 'amber-cpu', 'batch': batch['id']})
+            need(withdrawn['state'] == 'withdrawn' and withdrawn['recovery_revision'] == 3, '撤回未追加恢复版本')
+            replay = hit(alpha, pools['candidate'][0])
+            need(replay['exposure'] == 'replay' and replay['arm'] == 'candidate' and replay['revision'] == 2
+                 and replay['plan'] == tally[pools['candidate'][0]]['plan']
+                 and replay['batch_state'] == 'withdrawn', '撤回后有效重试未保持原归因')
+            hit(alpha, pools['candidate'][0], changed, status=409)
+            fresh = hit(alpha, pools['control'][2])
+            need(fresh['arm'] == 'recovery' and fresh['exposure'] == 'excluded' and fresh['revision'] == 3
+                 and fresh['plan'] == control_plan, '撤回后新请求未使用恢复计划')
+            plain = trip.score()
+            need(plain['revision'] == 3 and plain['plan'] == control_plan, '撤回后通道未恢复对照')
+            check_tally(alpha.send(f"trials/{batch['id']}"), tally)
+        with server(path) as gamma:
+            trip = Trip(gamma)
+            replay = gamma.send('score', {'name': 'amber-cpu', 'batch': batch['id'],
+                                          'request_key': pools['candidate'][0], 'features': feats})
+            need(replay['exposure'] == 'replay' and replay['arm'] == 'candidate' and replay['revision'] == 2
+                 and replay['plan'] == tally[pools['candidate'][0]]['plan'], '重启后重试未保持原归因')
+            check_tally(gamma.send(f"trials/{batch['id']}"), tally)
+            short = gamma.send('trial', {'name': 'amber-cpu', 'expected_revision': 3,
+                                         'candidate': candidate['id'], 'ratio': 0.5, 'seconds': 1})
+            need(short['control_revision'] == 3 and short['candidate_revision'] == 4, '新批次未绑定当前通道版本')
+            deadline = time.time() + 8
+            while time.time() < deadline:
+                detail = gamma.send(f"trials/{short['id']}")
+                if detail['state'] == 'expired':
+                    break
+                time.sleep(0.2)
+            need(detail['state'] == 'expired' and detail['exposures'] == 0, '到期批次状态不明确')
+            gamma.send('score', {'name': 'amber-cpu', 'batch': short['id'], 'request_key': 'late-1',
+                                 'features': feats}, status=410)
+            gamma.send('withdraw', {'name': 'amber-cpu', 'batch': short['id']}, status=409)
+    return '跨进程重复、在途撤回与重启重试下，曝光分母与实际使用版本相符'
+
+
 WORKFLOWS = {name: fn for name, fn in [('orient',orient), ('graph',graph), ('corpus',corpus), ('fit',fit),
     ('compile',compile_graph), ('compare',compare), ('probe',probe), ('qualify',qualify),
-    ('activate',activate), ('score',score), ('restore',restore), ('restart',restart)]}
+    ('activate',activate), ('score',score), ('restore',restore), ('restart',restart), ('trial',trial)]}
 
 
 def main():
@@ -183,7 +304,7 @@ def main():
     selected = parser.parse_args().workflow
     for name in WORKFLOWS if selected == 'all' else [selected]:
         action = WORKFLOWS[name]
-        result = action() if action is restart else isolated(lambda client: action(Trip(client)))
+        result = action() if action in (restart, trial) else isolated(lambda client: action(Trip(client)))
         print(f'{name}: {result}', flush=True)
 
 

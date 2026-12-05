@@ -5,6 +5,8 @@ const value = id => el(id).value;
 const short = id => id ? id.split('-').at(-1).slice(0, 10) : '—';
 const json = id => JSON.parse(value(id));
 const verdict = {pass:'通过', rejected:'退回', insufficient:'待补证据'};
+const trialState = {active:'进行中', withdrawn:'已撤回', expired:'已到期'};
+const armName = {control:'对照', candidate:'候选', recovery:'恢复'};
 let preview;
 
 async function api(path, body) {
@@ -56,8 +58,8 @@ function select(id, records, label, picked) {
 }
 
 async function refresh(pick = {}) {
-  const [graphs, corpora, fits, plans, studies, qualifications, berths] = await Promise.all(
-    ['graph','corpus','fit','plan','study','qualification','berths'].map(path => api(path)),
+  const [graphs, corpora, fits, plans, studies, qualifications, berths, batches] = await Promise.all(
+    ['graph','corpus','fit','plan','study','qualification','berths','trials'].map(path => api(path)),
   );
   select('graph', graphs, row => row.title, pick.graph);
   select('fit-corpus', corpora.filter(row => row.role === 'fit'), row => row.title, pick.fitCorpus);
@@ -67,7 +69,12 @@ async function refresh(pick = {}) {
   select('plan', plans, row => `${graphs.find(g => g.id === row.graph)?.title ?? short(row.graph)} · ${short(row.id)}`, pick.plan);
   select('study-record', studies, row => `${row.overall.count} 行 · ${short(row.id)}`, pick.study);
   select('qualification', qualifications, row => `${verdict[row.status]} · ${short(row.id)}`, pick.qualify);
+  select('candidate', qualifications.filter(row => row.status === 'pass'),
+         row => `${verdict[row.status]} · ${short(row.id)}`, pick.candidate);
+  select('trial', batches, row => `${short(row.id)} · ${trialState[row.state]}`, pick.trial);
   el('known-berths').replaceChildren(...berths.map(record => item('option', record.name)));
+  el('known-trials').replaceChildren(...batches.map(record => item('option', record.id)));
+  showTrials(batches);
   await Promise.all([showGraph(), showFit(), showStudy(), showQualification()]);
 }
 
@@ -140,6 +147,29 @@ async function history() {
   table(el('result'), [], [], '运行试跑后显示类别、输出数值与固定版本。');
 }
 
+function showTrials(batches) {
+  table(el('trials'), ['批次','通道','状态','比例','结束时间','对照曝光','候选曝光'], batches.map(row => {
+    const button = item('button', short(row.id), 'neutral');
+    button.addEventListener('click', () => {
+      el('trial').value = row.id;
+      el('score-batch').value = row.id;
+      work(() => showTrial(row.id), `已展开批次 ${short(row.id)}`);
+    });
+    return [button, row.name, trialState[row.state], row.ratio, new Date(row.ends_at * 1000).toLocaleString(),
+            row.exposures.control ?? 0, row.exposures.candidate ?? 0];
+  }), '开启试跑批次后显示状态与各手臂曝光分母。');
+}
+
+async function showTrial(id) {
+  const detail = await api(`trials/${encodeURIComponent(id)}`);
+  const rows = Object.entries(detail.arms).map(([arm, data]) =>
+    [armName[arm], data.revision, short(data.plan), short(data.qualification), data.exposures]);
+  if (detail.state === 'withdrawn')
+    rows.push([armName.recovery, detail.recovery_revision, short(detail.recovery_plan), short(detail.recovery_qualification), '—']);
+  table(el('trial-detail'), ['手臂','通道版本','计划','资格','曝光分母'], rows,
+        '该批次暂无曝光记录。');
+}
+
 function berthRequest() {
   return {name:value('berth'), expected_revision:Number(value('revision'))};
 }
@@ -161,6 +191,9 @@ el('fit-record').addEventListener('change', () => work(showFit));
 el('study-record').addEventListener('change', () => work(showStudy));
 el('qualification').addEventListener('change', () => work(showQualification));
 el('berth').addEventListener('change', () => work(history));
+el('trial').addEventListener('change', () => work(async () => {
+  if (value('trial')) await showTrial(value('trial'));
+}));
 
 on('register', async () => {
   const kind = value('upload-kind');
@@ -195,9 +228,35 @@ on('restore', async () => {
   await api('restore', {...berthRequest(), restore_revision:Number(value('prior'))});
   await history();
 }, '已追加恢复版本');
+on('open-trial', async () => {
+  if (!value('candidate')) throw new Error('请先选择通过资格的候选计划');
+  const result = await api('trial', {name:value('berth'), expected_revision:Number(value('revision')),
+                                     candidate:value('candidate'), ratio:Number(value('ratio')),
+                                     seconds:Number(value('duration'))});
+  await history();
+  await refresh({trial:result.id});
+  await showTrial(result.id);
+}, '试跑批次已开启');
+on('withdraw', async () => {
+  if (!value('trial')) throw new Error('请先选择试跑批次');
+  await api('withdraw', {name:value('berth'), batch:value('trial')});
+  await history();
+  await refresh({trial:value('trial')});
+  await showTrial(value('trial'));
+}, '试跑批次已撤回');
 on('score', async () => {
-  const reply = await api('score', {name:value('berth'), features:json('features')});
-  table(el('result'), ['版本','计划','类别','logits','输出裁剪'], [[reply.revision, short(reply.plan), reply.class, reply.logits, reply.clipped]]);
+  const body = {name:value('berth'), features:json('features')};
+  if (value('score-batch')) {
+    if (!value('score-key')) throw new Error('试跑批次推理需要请求键');
+    Object.assign(body, {batch:value('score-batch'), request_key:value('score-key')});
+  }
+  const reply = await api('score', body);
+  if (reply.batch) {
+    table(el('result'), ['批次','手臂','版本','计划','类别','logits','曝光'],
+          [[short(reply.batch), armName[reply.arm], reply.revision, short(reply.plan), reply.class, reply.logits, reply.exposure]]);
+  } else {
+    table(el('result'), ['版本','计划','类别','logits','输出裁剪'], [[reply.revision, short(reply.plan), reply.class, reply.logits, reply.clipped]]);
+  }
 }, '推理已完成');
 
 on('demo', async () => {

@@ -16,6 +16,11 @@ def read(service, parts):
             return service.revisions.names()
         if len(tail) == 1:
             return service.revisions.history(key(tail[0], '通道名'))
+    if first == 'trials':
+        if not tail:
+            return service.trials_listing()
+        if len(tail) == 1:
+            return service.trial_detail(tail[0])
     if first in KINDS:
         if not tail:
             return service.objects.shelf(first)
@@ -29,7 +34,8 @@ def read(service, parts):
 def write(service, parts, body):
     routes = {'graph': service.graph, 'corpus': service.corpus, 'fit': service.fit, 'plan': service.plan,
               'study': service.study, 'qualify': service.qualify, 'activate': service.activate,
-              'restore': service.restore, 'score': service.score}
+              'restore': service.restore, 'score': service.score, 'trial': service.open_trial,
+              'withdraw': service.withdraw}
     if len(parts) == 1 and parts[0] in routes:
         return routes[parts[0]](body)
     raise Rejected('路径不存在', 404)
