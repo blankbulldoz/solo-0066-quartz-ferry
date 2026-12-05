@@ -65,12 +65,24 @@
         <details open><summary>验收门槛</summary><label>总体和分群门槛 JSON<textarea id="policy" rows="11" spellcheck="false"></textarea></label>
           <button id="qualify" class="neutral">签发验收结论</button>
         </details>
+        <details id="ni-box"><summary>成对非劣模式（可选 · 设备等权）</summary>
+          <label>在用计划试验<select id="ni-baseline-study"></select></label>
+          <label>设备映射 JSON（留出行 ID → 设备 ID）<textarea id="ni-devices" rows="7" spellcheck="false" placeholder='{"wire-01":"dev-01","wire-02":"dev-01"}'></textarea></label>
+          <button id="ni-fill-devices" class="neutral">按候选试验行生成示例设备映射</button>
+          <label>非劣政策 JSON（非劣界 / 单侧置信水平 / 独立设备数下限）<textarea id="ni-policy" rows="9" spellcheck="false"></textarea></label>
+          <button id="ni-qualify" class="primary">签发成对非劣结论</button>
+        </details>
       </aside>
     </section>
     <section id="serving" class="workspace" hidden>
       <div class="panel surface">
         <header><div><span class="eyebrow">SERVING REVISION</span><h2>通道证据</h2></div><span id="channel-state" class="badge">等待查询</span></header>
         <h3>验收结论</h3><div id="qdetail" class="table-area"></div>
+        <div id="ni-extra" hidden>
+          <h3>设备分母与设备增量（等权）</h3><div id="ni-device-table" class="table-area"></div>
+          <h3>两计划同行对照（按共同浮点类别判翻转）</h3><div id="ni-pairs" class="table-area"></div>
+          <h3>区间口径与假设</h3><div id="ni-method" class="ni-note"></div>
+        </div>
         <h3>版本记录</h3><div id="versions" class="table-area"></div>
         <h3>试跑输出</h3><div id="result" class="table-area"><p class="empty">运行试跑后显示类别、输出数值与固定版本。</p></div>
       </div>

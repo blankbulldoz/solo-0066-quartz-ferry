@@ -172,9 +172,14 @@ def restart():
     return '重启前后推理数值和发布快照逐项相同'
 
 
+def ni(trip=None):
+    from examples.noninferior import run_verification
+    return run_verification()
+
+
 WORKFLOWS = {name: fn for name, fn in [('orient',orient), ('graph',graph), ('corpus',corpus), ('fit',fit),
     ('compile',compile_graph), ('compare',compare), ('probe',probe), ('qualify',qualify),
-    ('activate',activate), ('score',score), ('restore',restore), ('restart',restart)]}
+    ('activate',activate), ('score',score), ('restore',restore), ('restart',restart), ('ni',ni)]}
 
 
 def main():
@@ -183,7 +188,7 @@ def main():
     selected = parser.parse_args().workflow
     for name in WORKFLOWS if selected == 'all' else [selected]:
         action = WORKFLOWS[name]
-        result = action() if action is restart else isolated(lambda client: action(Trip(client)))
+        result = action() if name in ('restart', 'ni') else isolated(lambda client: action(Trip(client)))
         print(f'{name}: {result}', flush=True)
 
 

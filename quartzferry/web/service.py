@@ -54,7 +54,7 @@ class Service:
     def qualify(self, body):
         study_id = body.get('study')
         study = self.objects.get('study', study_id)
-        return self.objects.put('qualification', policy.evaluate(study, study_id, body))
+        return self.objects.put('qualification', policy.evaluate(study, study_id, body, self.objects))
 
     def activate(self, body):
         return release.activate(self.objects, self.revisions, body)
