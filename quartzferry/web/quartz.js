@@ -42,6 +42,13 @@ function on(id, action, label) {
   el(id).addEventListener('click', () => work(action, label));
 }
 
+function onTarget(id, action) {
+  el(id).addEventListener('click', () => work(action));
+}
+
+const targetVerdict = {pass:'通过', rejected:'退回', insufficient:'待补证据'};
+let targetStudy = null;
+
 function select(id, records, label, picked) {
   const field = el(id);
   const previous = picked ?? field.value;
@@ -56,8 +63,10 @@ function select(id, records, label, picked) {
 }
 
 async function refresh(pick = {}) {
-  const [graphs, corpora, fits, plans, studies, qualifications, berths] = await Promise.all(
-    ['graph','corpus','fit','plan','study','qualification','berths'].map(path => api(path)),
+  const [graphs, corpora, fits, plans, studies, qualifications, berths,
+         targetSpecs, targetReleases, targetQuals] = await Promise.all(
+    ['graph','corpus','fit','plan','study','qualification','berths',
+     'targets','target_release','target_qualification'].map(path => api(path)),
   );
   select('graph', graphs, row => row.title, pick.graph);
   select('fit-corpus', corpora.filter(row => row.role === 'fit'), row => row.title, pick.fitCorpus);
@@ -68,6 +77,25 @@ async function refresh(pick = {}) {
   select('study-record', studies, row => `${row.overall.count} 行 · ${short(row.id)}`, pick.study);
   select('qualification', qualifications, row => `${verdict[row.status]} · ${short(row.id)}`, pick.qualify);
   el('known-berths').replaceChildren(...berths.map(record => item('option', record.name)));
+  select('target-id', targetSpecs, row => `${row.name} · ${row.weight_scale === 'per_layer' ? '整层尺度' : '逐通道尺度'}`,
+         pick.target || 'jingdu-a');
+  select('target-plan', plans, row => `${graphs.find(g => g.id === row.graph)?.title ?? short(row.graph)} · ${short(row.id)}`,
+         pick.targetPlan ?? pick.plan);
+  select('target-holdout', corpora.filter(row => row.role === 'holdout'), row => row.title,
+         pick.targetHoldout ?? pick.holdout);
+  select('target-release', targetReleases, row => `${row.target} · ${short(row.id)}`, pick.targetRelease);
+  select('target-qualification', targetQuals,
+         row => `${targetVerdict[row.status] ?? row.status} · ${row.target} · ${short(row.id)}`, pick.targetQual);
+  table(el('target-contracts'),
+        ['目标', 'Dense 权重尺度', '偏置存储', '累加', '每次重舍入半步', 'Add 汇合'],
+        targetSpecs.map(s => [
+          s.name,
+          s.weight_scale === 'per_output_channel' ? '逐输出通道' : '整层一个',
+          s.bias_storage === 'signed_int16' ? '有符号 INT16' : '累加单位 INT32 偏移',
+          `INT${s.accumulator_bits}`,
+          s.requant_rounding === 'half_to_even' ? '取偶数' : '远离零',
+          s.add_rule === 'split_round_then_add_clip' ? '两侧先各自舍入到输出尺度，再相加裁剪' : '对齐求和后统一舍入一次',
+        ]));
   await Promise.all([showGraph(), showFit(), showStudy(), showQualification()]);
 }
 
@@ -217,6 +245,151 @@ work(async () => {
   preview = await api('demo');
   el('policy').value = JSON.stringify(preview.policy, null, 2);
   el('features').value = JSON.stringify(preview.features);
+  el('target-policy').value = JSON.stringify({
+    overall: {max_abs: 0.8, flip_fraction: 0.25, min_rows: 8},
+    cohorts: [{cohort: 'edge', max_abs: 0.8, flip_fraction: 0.5, min_rows: 3}],
+  }, null, 2);
   await refresh();
   await history();
+  await showTargetVerify();
+});
+
+// ---- 双目标适配 / 资格核验 / 通道核对 -------------------------------------
+
+function renderTargetReport(reply) {
+  if (reply.outcome === 'blocked') {
+    el('target-state').textContent = '约束阻挡';
+    table(el('target-report'), ['阻挡代码', '算子', '通道', '说明', '定位细节'],
+      reply.blockers.map(b => [b.code, b.node, b.channel ?? '—', b.message, JSON.stringify(b.details)]));
+    message(`目标 ${reply.target} 适配被算子约束挡住：${reply.blockers[0]?.code ?? '未知约束'}`, true);
+    return false;
+  }
+  const r = reply.release;
+  el('target-state').textContent = `发布件 ${short(r.id)}`;
+  table(el('target-report'), ['项', '内容'], [
+    ['目标', `${r.target} · ${r.target_name}`],
+    ['发布身份', r.id],
+    ['ABI / 执行器', `${r.abi} · ${r.executor}`],
+    ['指令数', r.instructions.length],
+    ['尺度策略', reply.report.scale_policy],
+    ['INT32 核验', reply.report.checks.map(c => `${c.name.replace(/^.*:/, '')}：上界 ${c.bound} / ${c.limit} ${c.ok ? '通过' : '溢出'}`).join('；')],
+    ['警告', reply.report.warnings.length ? reply.report.warnings.map(w => w.message).join('；') : '无'],
+    ['确定性发布文件', reply.release_file],
+  ]);
+  message(`发布件已生成：${r.id}`);
+  return true;
+}
+
+onTarget('target-adapt-btn', async () => {
+  const target = value('target-id');
+  const planId = value('target-plan');
+  if (!planId) throw new Error('请先在「图与编译」中编译计划，或先运行合成演练');
+  let options = {};
+  try {
+    options = JSON.parse(value('target-options') || '{}');
+  } catch {
+    throw new Error('B 尺度选项 JSON 不合法');
+  }
+  const reply = await api('target-adapt', {plan: planId, target, options});
+  if (renderTargetReport(reply)) {
+    targetStudy = null;
+    await refresh({targetRelease: reply.release.id, target: target});
+  }
+});
+
+onTarget('target-study-btn', async () => {
+  const releaseId = value('target-release');
+  const holdoutId = value('target-holdout');
+  if (!releaseId) throw new Error('请先适配并选择目标发布件');
+  if (!holdoutId) throw new Error('请选择固定留出集');
+  const study = await api('target-study', {release: releaseId, holdout: holdoutId});
+  targetStudy = study;
+  el('target-state').textContent = `对照 ${study.overall.count} 行 · ${short(study.id)}`;
+  const box = el('target-study');
+  box.replaceChildren();
+  const cohortArea = item('div');
+  cohortArea.style.marginBottom = '12px';
+  table(cohortArea, ['群体', '行数', '翻转', '最大误差', '裁剪值'],
+    Object.entries(study.cohorts).map(([name, m]) => [name, m.count, m.flips, display(m.max_abs), m.clipped_values]));
+  const rowArea = item('div');
+  const rowCells = study.rows.map(row => {
+    const button = item('button', '探针', 'neutral');
+    button.addEventListener('click', () => work(() => showTargetProbe(study.id, row.id), `已展开 ${row.id} 的目标张量`));
+    return [button, row.id, row.cohort, row.float_class, row.int8_class, display(row.max_abs), row.flipped ? '是' : '否'];
+  });
+  table(rowArea, ['探针', '样本', '群体', '浮点类别', '目标类别', '最大误差', '翻转'], rowCells);
+  box.append(cohortArea, rowArea);
+  message(`目标执行器完成 ${study.overall.count} 行留出对照，翻转 ${study.overall.flips}`);
+});
+
+async function showTargetProbe(studyId, rowId) {
+  const probe = await api(`target-study/${studyId}/probe/${encodeURIComponent(rowId)}`);
+  table(el('target-probe-detail'), ['张量', '浮点', 'INT 整数', '解量化', '尺度', '裁剪'],
+    probe.tensors.map(t => [t.key, t.float, t.integers, t.values, t.scale, t.clipped]));
+}
+
+onTarget('target-qualify-btn', async () => {
+  if (!targetStudy) throw new Error('请先执行「目标执行器留出对照」');
+  let policy;
+  try {
+    policy = JSON.parse(value('target-policy'));
+  } catch {
+    throw new Error('验收门槛 JSON 不合法');
+  }
+  const verdict = await api('target-qualify', {study: targetStudy.id, ...policy});
+  table(el('target-qual-detail'), ['范围', '证据行数', '结论', '超限项'], verdict.findings.map(f => [
+    f.scope === 'overall' ? '总体' : f.name, f.count,
+    f.breaches.length ? '超限' : f.insufficient ? '待补' : '通过', f.breaches.join('、') || '—',
+  ]));
+  await refresh({targetQual: verdict.id});
+  message(`目标资格已封存 · ${targetVerdict[verdict.status]}`);
+});
+
+onTarget('target-activate-btn', async () => {
+  const qualificationId = value('target-qualification');
+  if (!qualificationId) throw new Error('请先签发并选择一份目标资格');
+  const reply = await api('target-activate', {
+    name: value('target-berth'), expected_revision: Number(value('target-revision')),
+    qualification: qualificationId,
+  });
+  el('target-revision').value = reply.revision;
+  message(`目标通道已激活 v${reply.revision} · ${reply.target} · ${short(reply.release)}`);
+  await showTargetVerify();
+});
+
+async function showTargetVerify() {
+  const name = value('target-berth');
+  if (!name) return;
+  try {
+    const v = await api(`target-verification/${encodeURIComponent(name)}`);
+    table(el('target-verify'), ['核对项', '值'], [
+      ['通道 / 版本', `${v.name} · v${v.revision}`],
+      ['正在使用的目标', `${v.target}（${v.target_name}）`],
+      ['发布件身份', v.release_id],
+      ['身份重算一致', v.identity_ok ? '一致 ✓' : '不一致 ✗'],
+      ['绑定资格', `${v.qualification} · ${targetVerdict[v.qualification_status] ?? v.qualification_status}`],
+      ['舍入 / Add 规则', `${v.rounding} / ${v.add_rule}`],
+      ['谱系（图→尺度→计划）', `${v.lineage.graph} → ${v.lineage.fit} → ${v.lineage.plan}`],
+    ]);
+  } catch (error) {
+    table(el('target-verify'), ['核对项', '值'], [['通道状态', error.message]]);
+  }
+}
+
+el('target-verify-btn').addEventListener('click', () => work(showTargetVerify, '已核验通道正在使用的目标与发布件'));
+
+onTarget('target-score-btn', async () => {
+  let features;
+  try {
+    features = JSON.parse(value('target-features'));
+  } catch {
+    throw new Error('试跑向量 JSON 不合法');
+  }
+  const reply = await api('target-score', {name: value('target-berth'), features});
+  table(el('target-result'), ['通道版本', '目标', '发布件', '类别', 'logits', '输出裁剪'], [
+    [`${reply.name} v${reply.revision}`, reply.target, short(reply.release.id), reply.class,
+     reply.logits, reply.clipped],
+  ]);
+  el('target-state').textContent = `推理完成 · ${reply.target} · ${short(reply.release.id)}`;
+  message(`目标通道推理：${reply.class}（${reply.target} / ${short(reply.release.id)}）`);
 });

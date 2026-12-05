@@ -5,7 +5,8 @@ from quartzferry.storage.encoding import encode, identity
 from quartzferry.values import Rejected
 
 
-KINDS = ('graph', 'corpus', 'fit', 'plan', 'study', 'qualification')
+KINDS = ('graph', 'corpus', 'fit', 'plan', 'study', 'qualification',
+         'target_release', 'target_study', 'target_qualification')
 
 
 class Objects:
@@ -36,5 +37,8 @@ class Objects:
 def describe(kind, value):
     fields = {'graph': ('title', 'input_width', 'labels'), 'corpus': ('title', 'role', 'width'),
               'fit': ('graph', 'corpus', 'percentile'), 'plan': ('graph', 'fit', 'abi'),
-              'study': ('plan', 'holdout', 'overall'), 'qualification': ('study', 'plan', 'status')}
+              'study': ('plan', 'holdout', 'overall'), 'qualification': ('study', 'plan', 'status'),
+              'target_release': ('target', 'abi', 'lineage'),
+              'target_study': ('target', 'release', 'holdout', 'overall'),
+              'target_qualification': ('target', 'release', 'study', 'status')}
     return {field: value[field] for field in fields[kind]}

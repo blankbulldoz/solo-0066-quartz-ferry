@@ -23,6 +23,7 @@
       <button aria-controls="prepare" aria-pressed="true">图与编译</button>
       <button aria-controls="compare" aria-pressed="false">对照与探针</button>
       <button aria-controls="serving" aria-pressed="false">通道发布</button>
+      <button aria-controls="targets" aria-pressed="false">双目标适配</button>
     </nav>
     <section id="prepare" class="workspace">
       <div class="panel surface">
@@ -86,6 +87,44 @@
         <div class="panel-divider"></div>
         <label>试跑输入向量<textarea id="features" rows="2" spellcheck="false"></textarea></label>
         <button id="score" class="primary">执行推理</button>
+      </aside>
+    </section>
+    <section id="targets" class="workspace" hidden>
+      <div class="panel surface">
+        <header><div><span class="eyebrow">JINGDU A / B · EDGE RELEASE</span><h2>双目标适配与资格核验</h2></div><span id="target-state" class="badge">等待适配</span></header>
+        <h3>目标契约</h3><div id="target-contracts" class="table-area"></div>
+        <div class="panel-divider"></div>
+        <h3>适配结果与算子约束</h3><div id="target-report" class="table-area"><p class="empty">选择规范计划与目标后适配；B 的偏置 INT16 或 INT32 约束不通过时会在此列出结构化阻挡。</p></div>
+        <h3>目标执行器留出对照</h3><div id="target-study" class="table-area"><p class="empty">适配成功后，用目标执行器在固定留出集上产出逐行证据。</p></div>
+        <h3>目标逐张量探针</h3><div id="target-probe-detail" class="table-area"><p class="empty">点击对照行的「探针」重放该样本的目标整数张量。</p></div>
+        <h3>目标资格结论</h3><div id="target-qual-detail" class="table-area"></div>
+        <h3>通道目标与发布件核验</h3><div id="target-verify" class="table-area"></div>
+        <h3>目标通道试跑</h3><div id="target-result" class="table-area"><p class="empty">激活目标通道后运行试跑，回显正在使用的目标与发布件身份。</p></div>
+        <p class="empty" style="margin-top:14px">命令行验收：<code>python3 -m examples.target_acceptance</code>（含 A/B 分歧输入、B 偏置与分群阻挡、重启与发布件 CLI 核验）。</p>
+      </div>
+      <aside class="panel controls">
+        <h2>目标适配入口</h2>
+        <label>目标运行器<select id="target-id"></select></label>
+        <label>规范 INT8 计划<select id="target-plan"></select></label>
+        <label>固定留出集<select id="target-holdout"></select></label>
+        <details><summary>B 尺度改写选项（可选）</summary>
+          <label>options JSON<textarea id="target-options" rows="4" spellcheck="false">{}</textarea></label>
+        </details>
+        <button id="target-adapt-btn" class="primary">适配并生成发布件</button>
+        <label>目标发布件<select id="target-release"></select></label>
+        <button id="target-study-btn" class="neutral">目标执行器留出对照</button>
+        <details open><summary>目标验收门槛</summary>
+          <label>总体和分群门槛 JSON<textarea id="target-policy" rows="9" spellcheck="false"></textarea></label>
+          <button id="target-qualify-btn" class="neutral">签发目标资格</button>
+        </details>
+        <label>目标资格记录<select id="target-qualification"></select></label>
+        <label>目标通道名<input id="target-berth" value="ferry-jingdu-a" maxlength="40"></label>
+        <label>预期版本<input id="target-revision" type="number" min="0" value="0"></label>
+        <button id="target-activate-btn" class="primary">激活目标通道</button>
+        <button id="target-verify-btn" class="neutral">核验目标与发布件</button>
+        <div class="panel-divider"></div>
+        <label>试跑输入向量<textarea id="target-features" rows="2" spellcheck="false">[0.7, 0.2, 0.33]</textarea></label>
+        <button id="target-score-btn" class="primary">目标通道推理</button>
       </aside>
     </section>
   </main>

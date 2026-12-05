@@ -8,6 +8,7 @@ from examples.client import isolated, server
 
 class Trip:
     def __init__(self, client):
+        self.client = client
         self.send = client.send
         self.payload = self.send('demo')
 
@@ -172,9 +173,18 @@ def restart():
     return '重启前后推理数值和发布快照逐项相同'
 
 
+def targets(trip):
+    from examples.target_acceptance import acceptance_against
+    evidence = acceptance_against(trip.client)
+    d = evidence['divergence']
+    return (f"双目标验收：分歧探针 A={d['a_class']} / B={d['b_class']}，"
+            f"logits 最大差 {d['ab_max_diff']:.5f}；B 偏置约束与分群证据拦截生效")
+
+
 WORKFLOWS = {name: fn for name, fn in [('orient',orient), ('graph',graph), ('corpus',corpus), ('fit',fit),
     ('compile',compile_graph), ('compare',compare), ('probe',probe), ('qualify',qualify),
-    ('activate',activate), ('score',score), ('restore',restore), ('restart',restart)]}
+    ('activate',activate), ('score',score), ('restore',restore), ('restart',restart),
+    ('targets',targets)]}
 
 
 def main():

@@ -76,6 +76,25 @@
       ]
     },
     {
+      "id": "targets",
+      "name": "双目标边端适配",
+      "responsibility": "晶渡 A/B 数值契约、计划适配、确定身份发布件、目标执行器、目标留出资格与通道目标核对",
+      "paths": [
+        "quartzferry/targets/specs.py",
+        "quartzferry/targets/rounding.py",
+        "quartzferry/targets/adapt.py",
+        "quartzferry/targets/runtime.py",
+        "quartzferry/targets/study.py",
+        "quartzferry/targets/qualify.py",
+        "quartzferry/targets/probe.py",
+        "quartzferry/targets/publish.py",
+        "quartzferry/targets/store.py",
+        "quartzferry/targets/__main__.py",
+        "examples/target_payloads.py",
+        "examples/target_acceptance.py"
+      ]
+    },
+    {
       "id": "store",
       "name": "状态库",
       "responsibility": "规范化寻址和事务读写",
@@ -341,6 +360,30 @@
         "POST /qf/v1/score，经两个服务实例",
         "由已持久化计划驱动推理，无需再拟合",
         "重启前后输出和版本一致"
+      ]
+    },
+    {
+      "id": "targets",
+      "name": "双目标适配验收",
+      "entry": "POST /qf/v1/target-adapt、target-study、target-qualify、target-activate、target-score",
+      "success": "A/B 分歧输入结果不同且均通过资格，B 偏置范围与分群证据阻挡生效，发布件身份可核对",
+      "failure": "未知目标、越界偏置或未通过资格的激活被明确拒绝",
+      "module_ids": [
+        "targets",
+        "precision",
+        "study",
+        "release",
+        "store",
+        "transport",
+        "desk"
+      ],
+      "verification": "python3 -m examples.walk targets",
+      "steps": [
+        "同一计划分别适配 jingdu-a 与 jingdu-b，核对契约与确定身份",
+        "目标执行器在固定留出集上对照并签发资格，激活目标通道",
+        "分歧探针 A/B 输出不同，核验回显目标与发布件",
+        "B 偏置 INT16 阻挡与 stress 分群退回、激活 422",
+        "独立脚本复核重启一致性与发布件 CLI"
       ]
     }
   ],
