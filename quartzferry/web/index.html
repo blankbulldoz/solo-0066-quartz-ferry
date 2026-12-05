@@ -23,6 +23,7 @@
       <button aria-controls="prepare" aria-pressed="true">图与编译</button>
       <button aria-controls="compare" aria-pressed="false">对照与探针</button>
       <button aria-controls="serving" aria-pressed="false">通道发布</button>
+      <button aria-controls="selection" aria-pressed="false">标定挑选</button>
     </nav>
     <section id="prepare" class="workspace">
       <div class="panel surface">
@@ -86,6 +87,26 @@
         <div class="panel-divider"></div>
         <label>试跑输入向量<textarea id="features" rows="2" spellcheck="false"></textarea></label>
         <button id="score" class="primary">执行推理</button>
+      </aside>
+    </section>
+    <section id="selection" class="workspace" hidden>
+      <div class="panel surface">
+        <header><div><span class="eyebrow">CALIBRATION PICK</span><h2>标定样本挑选</h2></div><span id="select-state" class="badge">等待请求</span></header>
+        <p class="hint">按群体与中间张量的正尾/负尾覆盖要求，在行数预算内求字典序稳定的最少行集合；边界同值一并纳入，留出向量不参与选择。</p>
+        <h3>挑选结果</h3><div id="select-summary" class="table-area"><p class="empty">执行挑选后显示选中行、每项命中与冲突复核。</p></div>
+        <h3>每项尾部命中</h3><div id="select-items" class="table-area"></div>
+        <h3>排名与窗口（可复核）</h3><div id="select-ranking" class="table-area"></div>
+        <h3>冲突报告</h3><div id="select-conflicts" class="table-area"></div>
+      </div>
+      <aside class="panel controls">
+        <h2>挑选请求</h2>
+        <label>请求 JSON（candidates / max_rows / requirements）<textarea id="select-request" rows="16" spellcheck="false" placeholder="粘贴挑选请求 JSON，或载入构造样例"></textarea></label>
+        <button id="select-load-demo" class="neutral">载入构造样例（两群体竞争）</button>
+        <button id="select-run" class="primary">执行挑选</button>
+        <button id="select-fit" class="neutral">登记选中语料并拟合 P100</button>
+        <details><summary>请求字段说明</summary>
+          <p class="hint">requirements 每项：cohort 群体、tensor 中间张量、sign 为 positive/negative、depth 尾部排名深度、min_hits 至少命中行数、min_cohort_rows 每群最低行数。候选行可带 features 与 graph 由浮点图计算张量，或直接带 tensors 实测观测。</p>
+        </details>
       </aside>
     </section>
   </main>

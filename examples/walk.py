@@ -172,9 +172,37 @@ def restart():
     return '重启前后推理数值和发布快照逐项相同'
 
 
+def select(trip):
+    from examples.selection_demo import build_request
+    scenario = build_request(max_rows=6)
+    graph_id = trip.send('graph', scenario['graph'])['id']
+    request = {key: scenario[key] for key in
+               ('title', 'candidates', 'holdout', 'max_rows', 'requirements')}
+    request['graph'] = graph_id
+    result = trip.send('select', request)
+    need(result['feasible'], f"标定挑选应可行：{result.get('conflicts')}")
+    need(result['selected_ids'] == ['ember-01', 'ember-02', 'ember-03',
+                                    'tide-01', 'tide-02', 'tide-03'], '字典序最少集合不符')
+    ember_item = next(item for item in result['requirements'] if item['id'] == 'ember-vein-pos')
+    deep_row = next(row for row in result['selected_rows'] if row['id'] == 'ember-01')
+    need('ember-01' in ember_item['hit_ids'] and deep_row['features'] == [0.5, -0.25, 0.5, -0.25],
+         '输入平常的深层尾行未进入命中')
+    need({item['id'] for item in result['excluded']} == {'ember-05', 'tide-05'}, '留出向量未排除')
+    corpus_id = trip.send('corpus', result['corpus'])['id']
+    fitted = trip.send('fit', {'graph': graph_id, 'corpus': corpus_id, 'percentile': 100})
+    need(fitted['ranges']['vein']['range'] == 8.0, '深尾峰值没有进入拟合尺度')
+    conflict = trip.send('select', {**request, 'max_rows': 5})
+    need(not conflict['feasible'], '5 行预算应触发冲突')
+    budget = next(item for item in conflict['conflicts'] if item['kind'] == 'budget')
+    need(budget['deficit'] == 1 and budget['minimum_rows_required'] == 6, '预算冲突复核数字错误')
+    return (f"挑选 {len(result['selected_ids'])} 行（字典序稳定），vein P100="
+            f"{fitted['ranges']['vein']['range']}；预算 5 冲突缺口 {budget['deficit']}")
+
+
 WORKFLOWS = {name: fn for name, fn in [('orient',orient), ('graph',graph), ('corpus',corpus), ('fit',fit),
     ('compile',compile_graph), ('compare',compare), ('probe',probe), ('qualify',qualify),
-    ('activate',activate), ('score',score), ('restore',restore), ('restart',restart)]}
+    ('activate',activate), ('score',score), ('restore',restore), ('select',select),
+    ('restart',restart)]}
 
 
 def main():

@@ -11,6 +11,9 @@ def read(service, parts):
     if first == 'demo' and not tail:
         from examples.payloads import demo
         return demo()
+    if first == 'select-demo' and not tail:
+        from examples.selection_demo import build_request
+        return build_request(6)
     if first == 'berths':
         if not tail:
             return service.revisions.names()
@@ -29,7 +32,7 @@ def read(service, parts):
 def write(service, parts, body):
     routes = {'graph': service.graph, 'corpus': service.corpus, 'fit': service.fit, 'plan': service.plan,
               'study': service.study, 'qualify': service.qualify, 'activate': service.activate,
-              'restore': service.restore, 'score': service.score}
+              'restore': service.restore, 'score': service.score, 'select': service.select}
     if len(parts) == 1 and parts[0] in routes:
         return routes[parts[0]](body)
     raise Rejected('路径不存在', 404)

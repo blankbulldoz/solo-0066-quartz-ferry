@@ -4,6 +4,7 @@ from quartzferry.berth.revisions import Revisions
 from quartzferry.corpus import catalog
 from quartzferry.graph import model
 from quartzferry.precision import fit, plan
+from quartzferry.selection.engine import select_calibration
 from quartzferry.storage.database import Database
 from quartzferry.storage.objects import Objects
 from quartzferry.study import policy, probe, report
@@ -64,3 +65,21 @@ class Service:
 
     def score(self, body):
         return serve.score(self.objects, self.revisions, body)
+
+    def _reference_or_body(self, value, kind):
+        if isinstance(value, str):
+            return self.objects.get(kind, value)
+        return value
+
+    def select(self, body):
+        """Calibration row selection; graph/candidates/holdout accept ids or inline bodies."""
+        request = dict(body)
+        request['graph'] = self._reference_or_body(body.get('graph'), 'graph')
+        request['candidates'] = self._reference_or_body(body.get('candidates'), 'corpus')
+        if body.get('holdout') is not None:
+            request['holdout'] = self._reference_or_body(body.get('holdout'), 'corpus')
+        result = select_calibration(request)
+        if body.get('register_corpus') and result.get('corpus'):
+            record = self.objects.put('corpus', result['corpus'])
+            result['corpus_id'] = record['id']
+        return result

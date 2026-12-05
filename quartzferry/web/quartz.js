@@ -200,6 +200,85 @@ on('score', async () => {
   table(el('result'), ['版本','计划','类别','logits','输出裁剪'], [[reply.revision, short(reply.plan), reply.class, reply.logits, reply.clipped]]);
 }, '推理已完成');
 
+// ---- Calibration row selection (tail-coverage constrained pick) ----------
+async function loadSelectDemo() {
+  const request = await api('select-demo');
+  el('select-request').value = JSON.stringify(request, null, 2);
+  el('select-state').textContent = '构造样例已载入';
+}
+
+function renderSelection(result) {
+  const state = el('select-state');
+  if (result.feasible) {
+    state.textContent = `已选 ${result.selected_ids.length} 行 · 预算上限 ${result.max_rows}`;
+    state.className = 'badge ok';
+    table(el('select-summary'), ['状态','最少行数','预算上限','预算余量','字典序稳定集合'],
+      [[result.status, result.minimum_rows, result.max_rows, result.budget_slack,
+        result.selected_ids.join('，')]], '暂无结果');
+  } else {
+    state.textContent = result.conflict_stage === 'budget' ? '预算冲突' : '覆盖冲突';
+    state.className = 'badge bad';
+    const first = result.conflicts?.[0] || {};
+    table(el('select-summary'), ['冲突阶段','类型','说明'],
+      [[result.conflict_stage || 'conflict', first.kind || '—', first.message || '']], '暂无结果');
+  }
+  const witnessItems = new Map((result.witness?.requirements ?? []).map(row => [row.id, row]));
+  table(el('select-items'),
+    ['要求', '群体', '中间张量', '尾部', '深度', '窗口行数', '至少命中', '命中数', '命中行', '满足'],
+    (result.requirements || []).map(r => {
+      const witness = witnessItems.get(r.id);
+      const hits = r.hit_ids ?? witness?.hit_ids ?? [];
+      const hitCount = r.hit_count ?? witness?.hit_count ?? 0;
+      const satisfied = r.satisfied !== undefined
+        ? (r.satisfied ? '是' : '否')
+        : (witness?.satisfied ? '见证集满足' : '—');
+      return [r.id, r.cohort, r.tensor, r.sign === 'positive' ? '正尾' : '负尾',
+        r.depth, r.window_size, r.min_hits, hitCount, hits.join('，'), satisfied];
+    }), '没有覆盖要求');
+  const rankRows = [];
+  for (const requirement of result.requirements || []) {
+    for (const entry of requirement.ranking || []) {
+      rankRows.push([requirement.id, entry.id, entry.rank, entry.position,
+        Number(entry.metric.toPrecision(8)), entry.in_window ? '纳入窗口' : '']);
+    }
+  }
+  table(el('select-ranking'), ['要求', '行 ID', '排名', '稳定位次', '尾部分数', '窗口'],
+    rankRows, '执行挑选后显示同群排名与边界同值纳入情况');
+  const conflictRows = (result.conflicts || []).map(conflict => [
+    conflict.kind, conflict.message,
+    conflict.deficit ?? '', conflict.minimum_rows_required ?? conflict.min_hits ?? '']);
+  table(el('select-conflicts'), ['冲突类型', '可复核说明', '缺口', '关键数值'],
+    conflictRows, result.feasible ? '无冲突：全部尾部覆盖、群体下限与预算均满足' : '');
+}
+
+on('select-load-demo', async () => {
+  await loadSelectDemo();
+}, '构造样例已载入：ember/tide 两群体在 6 行预算下竞争');
+
+on('select-run', async () => {
+  const result = await api('select', json('select-request'));
+  renderSelection(result);
+  showTab('selection');
+  message(result.feasible
+    ? `挑选完成：字典序稳定最少集合 ${result.selected_ids.length} 行`
+    : '挑选不可行：请查看冲突报告（预算或覆盖）', !result.feasible);
+});
+
+on('select-fit', async () => {
+  const request = json('select-request');
+  const graphId = request.graph && typeof request.graph === 'object'
+    ? (await api('graph', request.graph)).id : request.graph;
+  const result = await api('select', {...request, graph: graphId, register_corpus: true});
+  renderSelection(result);
+  if (!result.feasible) {
+    throw new Error(`挑选未满足约束，不能交接拟合：${result.conflicts?.[0]?.message ?? '冲突'}`);
+  }
+  const fitted = await api('fit', {graph: graphId, corpus: result.corpus_id, percentile: 100});
+  await refresh({graph: graphId, fitCorpus: result.corpus_id, fit: fitted.id});
+  showTab('selection');
+  message(`选中语料 ${result.selected_ids.length} 行已登记并拟合 P100；vein 范围=${fitted.ranges.vein.range}`);
+});
+
 on('demo', async () => {
   const graph = await api('graph', preview.graph);
   const fitCorpus = await api('corpus', preview.fit);
@@ -217,6 +296,12 @@ work(async () => {
   preview = await api('demo');
   el('policy').value = JSON.stringify(preview.policy, null, 2);
   el('features').value = JSON.stringify(preview.features);
+  try {
+    const selectDemo = await api('select-demo');
+    el('select-request').value = JSON.stringify(selectDemo, null, 2);
+  } catch (error) {
+    el('select-request').placeholder = '可点击「载入构造样例」或粘贴挑选请求 JSON';
+  }
   await refresh();
   await history();
 });
